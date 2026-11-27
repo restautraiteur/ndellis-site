@@ -33,11 +33,19 @@ export function TrustedCompaniesSection() {
     >
       <div className="mx-auto max-w-6xl px-4 pb-10 text-center">
         <SectionPill>Ils nous font confiance</SectionPill>
-        <h2 className="mt-3 font-display text-3xl font-bold leading-tight sm:text-4xl">
+        <h2
+          data-reveal="up"
+          data-reveal-delay="80"
+          className="mt-3 font-display text-3xl font-bold leading-tight sm:text-4xl"
+        >
           Les entreprises qui nous ont
           <span className="block italic text-accent">fait confiance.</span>
         </h2>
-        <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
+        <p
+          data-reveal="up"
+          data-reveal-delay="180"
+          className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base"
+        >
           Déjeuners d'équipe, séminaires, réceptions et cocktails : des entreprises de Dakar
           comptent sur Ndelli's Traiteur pour régaler leurs collaborateurs et leurs invités.
         </p>

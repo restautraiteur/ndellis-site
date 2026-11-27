@@ -40,6 +40,7 @@ export function SubscriptionCta() {
     <section className="abo-cta relative z-20 mb-[calc(var(--abo-overlap,10rem)*-1)] mt-2 px-4 lg:mt-0 lg:pt-16">
       <div
         ref={cardRef}
+        data-reveal="up"
         className="relative mx-auto grid max-w-6xl overflow-hidden rounded-[2rem] bg-sidebar text-sidebar-foreground shadow-warm lg:grid-cols-[1.1fr_1fr] lg:overflow-visible"
       >
         {/* fond graphique : halo et motif de points, rognés aux coins arrondis */}
@@ -58,10 +59,17 @@ export function SubscriptionCta() {
         </div>
 
         <div className="relative flex flex-col gap-5 px-6 pt-10 sm:px-10 lg:py-16">
-          <p className="inline-flex w-fit items-center gap-2 rounded-full bg-accent/15 px-3 py-1 text-xs font-bold uppercase tracking-widest text-accent">
+          <p
+            data-reveal="up"
+            className="inline-flex w-fit items-center gap-2 rounded-full bg-accent/15 px-3 py-1 text-xs font-bold uppercase tracking-widest text-accent"
+          >
             <CalendarCheck className="size-3.5" /> Abonnement
           </p>
-          <h2 className="font-display text-3xl font-bold leading-tight sm:text-4xl">
+          <h2
+            data-reveal="up"
+            data-reveal-delay="80"
+            className="font-display text-3xl font-bold leading-tight sm:text-4xl"
+          >
             Votre déjeuner de la semaine, <span className="text-accent">réglé d'avance</span>
           </h2>
           <p className="max-w-md text-sm text-sidebar-foreground/80 sm:text-base">

@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "@core/lib/lovable-error-reporting";
 import { CartProvider } from "@/features/cart/cart-context";
 import { Toaster } from "@ui/components/ui/sonner";
+import { ScrollReveal } from "@/components/scroll-reveal";
 import { supabase } from "@core/integrations/supabase/client";
 
 function NotFoundComponent() {
@@ -156,6 +157,7 @@ function RootComponent() {
       <CartProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
+        <ScrollReveal />
         <Toaster richColors position="top-center" />
       </CartProvider>
     </QueryClientProvider>

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { ArrowDown, MessageCircle } from "lucide-react";
 
 import heroImage from "@/assets/plats-traiteur-header.webp";
@@ -27,7 +28,10 @@ const AVATARS: { initials: string; color: string; photo?: string }[] = [
 
 function CustomerAvatars() {
   return (
-    <div className="mt-5 flex items-center justify-center gap-3">
+    <div
+      className="hero-in mt-5 flex items-center justify-center gap-3"
+      style={{ "--hero-delay": "120ms" } as CSSProperties}
+    >
       <div className="flex -space-x-3">
         {AVATARS.map((a) =>
           a.photo ? (
@@ -72,25 +76,35 @@ export function HeroShowcase() {
         width={1920}
         height={714}
         fetchPriority="high"
-        className="absolute inset-0 size-full object-cover"
+        data-parallax="0.04"
+        className="hero-zoom absolute inset-0 size-full object-cover"
       />
       {/* voile sombre pour la lisibilité du titre centré */}
       <div className="absolute inset-0 bg-gradient-to-r from-sidebar/95 via-sidebar/85 to-sidebar/70" />
 
       <div className="relative mx-auto max-w-4xl px-4 text-center">
-        <span className="inline-flex items-center gap-2 rounded-full border border-sidebar-foreground/15 bg-sidebar-foreground/5 px-4 py-1.5 text-xs font-semibold text-sidebar-foreground/85 backdrop-blur">
+        <span className="hero-in inline-flex items-center gap-2 rounded-full border border-sidebar-foreground/15 bg-sidebar-foreground/5 px-4 py-1.5 text-xs font-semibold text-sidebar-foreground/85 backdrop-blur">
           <span className="size-2 rounded-full bg-accent" />
           Précommandes du lundi au vendredi · Livraison à {CLIENT.city}
         </span>
         <CustomerAvatars />
-        <h1 className="mt-5 font-display text-4xl font-bold uppercase leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
+        <h1
+          className="hero-in mt-5 font-display text-4xl font-bold uppercase leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl"
+          style={{ "--hero-delay": "240ms" } as CSSProperties}
+        >
           Le goût de la maison,
           <span className="block italic text-accent">préparé chaque jour.</span>
         </h1>
-        <p className="mx-auto mt-5 max-w-xl text-sm leading-6 text-sidebar-foreground/80 sm:text-base">
+        <p
+          style={{ "--hero-delay": "400ms" } as CSSProperties}
+          className="hero-in mx-auto mt-5 max-w-xl text-sm leading-6 text-sidebar-foreground/80 sm:text-base"
+        >
           Découvrez le menu de la semaine et réservez vos plats et jus frais avant l'heure limite.
         </p>
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <div
+          className="hero-in mt-8 flex flex-wrap items-center justify-center gap-3"
+          style={{ "--hero-delay": "540ms" } as CSSProperties}
+        >
           <a
             href="#menu"
             className="inline-flex items-center gap-2 rounded-full bg-accent px-7 py-3 text-sm font-semibold uppercase tracking-wide text-accent-foreground shadow-warm transition-transform hover:scale-105"
@@ -105,7 +119,10 @@ export function HeroShowcase() {
           </a>
         </div>
 
-        <dl className="mx-auto mt-12 grid max-w-2xl grid-cols-3 divide-x divide-sidebar-foreground/15">
+        <dl
+          style={{ "--hero-delay": "700ms" } as CSSProperties}
+          className="hero-in mx-auto mt-12 grid max-w-2xl grid-cols-3 divide-x divide-sidebar-foreground/15"
+        >
           {STATS.map((stat) => (
             <div key={stat.label} className="px-2 sm:px-6">
               <dt className="sr-only">{stat.label}</dt>

@@ -347,3 +347,98 @@
 .admin-shell .font-display {
   letter-spacing: -0.01em;
 }
+
+/* ───────────── Animations au défilement (composant ScrollReveal) ─────────────
+   Les éléments marqués data-reveal ne sont cachés qu'une fois la classe .reveal-on posée par le script :
+   sans JavaScript, tout reste visible. */
+.reveal-on [data-reveal] {
+  --reveal-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0;
+  --reveal-wait: calc(var(--reveal-delay, 0ms) + var(--reveal-i, 0) * 90ms);
+  /* translate, scale, rotate, ombre : gardent l'effet de survol des cartes (sans délai). */
+  transition:
+    opacity 0.8s var(--reveal-ease) var(--reveal-wait),
+    transform 0.9s var(--reveal-ease) var(--reveal-wait),
+    filter 0.9s var(--reveal-ease) var(--reveal-wait),
+    translate 0.5s var(--reveal-ease),
+    scale 0.5s var(--reveal-ease),
+    rotate 0.5s var(--reveal-ease),
+    box-shadow 0.5s var(--reveal-ease);
+}
+.reveal-on [data-reveal="up"] {
+  transform: translate3d(0, 2.25rem, 0);
+}
+.reveal-on [data-reveal="left"] {
+  transform: translate3d(-2.75rem, 0, 0);
+}
+.reveal-on [data-reveal="right"] {
+  transform: translate3d(2.75rem, 0, 0);
+}
+.reveal-on [data-reveal="zoom"] {
+  transform: scale(0.92);
+}
+.reveal-on [data-reveal="blur"] {
+  filter: blur(12px);
+  transform: translate3d(0, 1rem, 0);
+}
+.reveal-on [data-reveal="image"] {
+  transform: scale(1.08) rotate(-1deg);
+  filter: saturate(0.6);
+}
+.reveal-on [data-reveal][data-revealed] {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+.reveal-on [data-reveal][data-revealed="instant"] {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal-on [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    transition: none !important;
+  }
+  [data-parallax] {
+    translate: none !important;
+  }
+  .scroll-progress {
+    display: none;
+  }
+}
+
+/* Bannière d'accueil : entrée en cascade au chargement et photo qui se pose doucement. */
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 1.5rem, 0);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes hero-zoom {
+  from {
+    transform: scale(1.18);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+.hero-in {
+  animation: hero-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--hero-delay, 0ms);
+}
+.hero-zoom {
+  animation: hero-zoom 2.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-in,
+  .hero-zoom {
+    animation: none;
+  }
+}

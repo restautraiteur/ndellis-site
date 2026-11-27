@@ -46,10 +46,17 @@ export function GalleryMarquee() {
   return (
     <section className="border-y border-border/70 bg-secondary/40 py-14">
       <div className="mx-auto max-w-6xl px-4 pb-10">
-        <p className="text-center text-sm font-bold uppercase tracking-widest text-accent">
+        <p
+          data-reveal="up"
+          className="text-center text-sm font-bold uppercase tracking-widest text-accent"
+        >
           Notre cuisine
         </p>
-        <h2 className="mt-2 text-center font-display text-3xl font-bold leading-tight sm:text-4xl">
+        <h2
+          data-reveal="up"
+          data-reveal-delay="80"
+          className="mt-2 text-center font-display text-3xl font-bold leading-tight sm:text-4xl"
+        >
           Un aperçu de nos plats,
           <span className="block italic text-accent">prêts à déguster.</span>
         </h2>

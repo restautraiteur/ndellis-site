@@ -86,13 +86,18 @@ export function TestimonialsSection() {
 
       <div className="relative mx-auto max-w-6xl px-4">
         <SectionPill>Témoignages clients</SectionPill>
-        <h2 className="mt-3 font-display text-4xl font-bold uppercase leading-none tracking-tight text-primary sm:text-6xl">
+        <h2
+          data-reveal="up"
+          data-reveal-delay="80"
+          className="mt-3 font-display text-4xl font-bold uppercase leading-none tracking-tight text-primary sm:text-6xl"
+        >
           Ce que disent nos clients
         </h2>
 
         <div
           ref={trackRef}
           onScroll={updateThumb}
+          data-reveal-stagger
           className="-mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-6 overflow-x-auto scroll-smooth px-4 pb-14 pt-6 scrollbar-hide"
         >
           {TESTIMONIALS.map((t, index) => (

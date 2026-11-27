@@ -66,16 +66,27 @@ export function JuiceSection() {
       />
       <div className="relative mx-auto max-w-6xl px-4">
         <SectionPill>Jus frais maison</SectionPill>
-        <h2 className="mt-3 font-display text-4xl font-bold uppercase leading-none tracking-tight text-primary sm:text-6xl">
+        <h2
+          data-reveal="up"
+          data-reveal-delay="80"
+          className="mt-3 font-display text-4xl font-bold uppercase leading-none tracking-tight text-primary sm:text-6xl"
+        >
           Nos jus
         </h2>
-        <p className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
+        <p
+          data-reveal="up"
+          data-reveal-delay="180"
+          className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base"
+        >
           Bissap, bouye, gingembre… pressés et préparés chaque jour. Disponibles en petit format
           (250 ml) ou en grand format (1,5 L), à ajouter à votre commande avec vos plats.
         </p>
 
         {/* Sur mobile : défilement horizontal (on voit le jus suivant), comme les plats du menu. */}
-        <div className="-mx-4 mt-10 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 scrollbar-hide sm:mx-0 sm:grid sm:snap-none sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 xl:grid-cols-4">
+        <div
+          data-reveal-stagger
+          className="-mx-4 mt-10 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 scrollbar-hide sm:mx-0 sm:grid sm:snap-none sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 xl:grid-cols-4"
+        >
           {isLoading
             ? [0, 1, 2].map((i) => (
                 <Skeleton key={i} className="h-96 w-[78%] shrink-0 rounded-3xl sm:w-auto" />
@@ -152,7 +163,13 @@ function JuiceCard({ juice }: { juice: Juice }) {
       <div className="relative mt-4 flex flex-1 flex-col rounded-2xl border border-border/60 bg-card p-5 shadow-card transition-all duration-500 group-hover:-translate-y-1 group-hover:shadow-warm">
         <h3 className="text-lg font-medium text-foreground">{juice.name}</h3>
         {juice.description && (
-          <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{juice.description}</p>
+          <p
+            data-reveal="up"
+            data-reveal-delay="180"
+            className="mt-1 line-clamp-2 text-sm text-muted-foreground"
+          >
+            {juice.description}
+          </p>
         )}
 
         <div role="radiogroup" aria-label="Format" className="mt-4 grid grid-cols-2 gap-2">

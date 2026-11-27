@@ -50,8 +50,14 @@ export function WeeklyMenu() {
           </div>
         ) : days.length === 0 ? (
           <div className="surface-card p-10 text-center">
-            <h2 className="font-display text-xl font-bold">Menu bientôt disponible</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
+            <h2 data-reveal="up" data-reveal-delay="80" className="font-display text-xl font-bold">
+              Menu bientôt disponible
+            </h2>
+            <p
+              data-reveal="up"
+              data-reveal-delay="180"
+              className="mt-2 text-sm text-muted-foreground"
+            >
               Le menu de la semaine sera publié prochainement. Revenez dimanche !
             </p>
           </div>
@@ -60,7 +66,11 @@ export function WeeklyMenu() {
             <div className="no-print mb-10">
               <SectionPill>{days.length > 7 ? "Menu du mois" : "Menu de la semaine"}</SectionPill>
               <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-                <h2 className="font-display text-4xl font-bold uppercase leading-none tracking-tight text-primary sm:text-6xl">
+                <h2
+                  data-reveal="up"
+                  data-reveal-delay="80"
+                  className="font-display text-4xl font-bold uppercase leading-none tracking-tight text-primary sm:text-6xl"
+                >
                   {days.length > 7 ? "Au menu ce mois-ci" : "Au menu cette semaine"}
                 </h2>
                 <Link
@@ -101,7 +111,11 @@ export function WeeklyMenu() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="font-display text-2xl font-bold">
+              <h2
+                data-reveal="up"
+                data-reveal-delay="80"
+                className="font-display text-2xl font-bold"
+              >
                 {currentDay ? formatDay(currentDay) : ""}
               </h2>
               {currentDay && (

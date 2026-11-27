@@ -15,20 +15,28 @@ export function CateringEventsSection() {
     <section id="traiteur" className="scroll-mt-24 text-sidebar-foreground">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-16 sm:pb-24 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div>
-          <p className="text-sm font-bold uppercase tracking-widest text-accent">
+          <p data-reveal="up" className="text-sm font-bold uppercase tracking-widest text-accent">
             Service traiteur sur devis
           </p>
-          <h2 className="mt-3 max-w-2xl font-display text-3xl font-bold leading-tight sm:text-4xl">
+          <h2
+            data-reveal="up"
+            data-reveal-delay="80"
+            className="mt-3 max-w-2xl font-display text-3xl font-bold leading-tight sm:text-4xl"
+          >
             Vos grandes occasions,
             <span className="block italic text-accent">notre savoir-faire.</span>
           </h2>
-          <p className="mt-5 max-w-xl text-sm leading-7 text-sidebar-foreground/90 sm:text-base">
+          <p
+            data-reveal="up"
+            data-reveal-delay="180"
+            className="mt-5 max-w-xl text-sm leading-7 text-sidebar-foreground/90 sm:text-base"
+          >
             Mariages, baptêmes, anniversaires, événements d'entreprise : nous composons des buffets
             et des tables sur mesure, adaptés à votre nombre d'invités et à vos envies. Chaque
             prestation est étudiée sur devis, avec les mêmes plats généreux et élégants que nos
             menus du quotidien.
           </p>
-          <div className="mt-7 flex flex-wrap gap-2">
+          <div className="mt-7 flex flex-wrap gap-2" data-reveal-stagger="zoom">
             {EVENT_TYPES.map((item) => (
               <span
                 key={item.label}
@@ -56,7 +64,7 @@ export function CateringEventsSection() {
             </p>
           </div>
         </div>
-        <div className="relative mx-auto w-full max-w-sm">
+        <div data-reveal="right" className="relative mx-auto w-full max-w-sm">
           <div className="absolute -inset-3 rounded-3xl border border-accent/30" />
           <img
             src={traiteurBuffet}

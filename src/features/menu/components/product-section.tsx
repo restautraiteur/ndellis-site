@@ -31,6 +31,7 @@ export function ProductSection({ title, rows }: { title: string; rows: MenuRow[]
       </div>
       <div
         ref={trackRef}
+        data-reveal-stagger
         className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-6 overflow-x-auto scroll-smooth px-4 pb-8 pt-3 scrollbar-hide"
       >
         {rows.map((row) => (

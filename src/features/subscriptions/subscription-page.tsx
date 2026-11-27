@@ -142,18 +142,18 @@ function Hero() {
       />
       <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-36 sm:pt-44 lg:grid-cols-[1.1fr_1fr] lg:pb-24">
         <div>
-          <p className="inline-flex items-center gap-2 rounded-full bg-sidebar-foreground/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-accent">
+          <p className="hero-in inline-flex items-center gap-2 rounded-full bg-sidebar-foreground/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-accent">
             <CalendarDays className="size-3.5" /> Abonnement repas
           </p>
-          <h1 className="mt-5 font-display text-4xl font-bold leading-[1.05] sm:text-5xl lg:text-6xl">
+          <h1 className="hero-in hero-d1 mt-5 font-display text-4xl font-bold leading-[1.05] sm:text-5xl lg:text-6xl">
             Votre déjeuner de la semaine, <span className="text-accent">réglé d'avance.</span>
           </h1>
-          <p className="mt-5 max-w-lg text-base text-sidebar-foreground/75">
+          <p className="hero-in hero-d2 mt-5 max-w-lg text-base text-sidebar-foreground/75">
             Achetez vos repas d'avance. Chaque midi de la semaine, choisissez votre plat chez{" "}
             {CLIENT.name} avec votre numéro et votre code abonné : il est compté sur votre
             abonnement, rien à payer.
           </p>
-          <ul className="mt-7 flex flex-wrap gap-2 text-sm">
+          <ul className="hero-in hero-d3 mt-7 flex flex-wrap gap-2 text-sm">
             {PERKS.map(({ icon: Icon, label }) => (
               <li
                 key={label}
@@ -163,7 +163,7 @@ function Hero() {
               </li>
             ))}
           </ul>
-          <div className="mt-9 flex flex-wrap gap-3">
+          <div className="hero-in hero-d4 mt-9 flex flex-wrap gap-3">
             <a
               href="#formules"
               className="inline-flex h-12 items-center gap-2 rounded-full bg-accent px-6 text-sm font-semibold text-accent-foreground transition-transform hover:scale-105"
@@ -214,7 +214,7 @@ const STEPS = [
  */
 function HeroCollage() {
   return (
-    <div className="relative mx-auto h-[420px] w-full max-w-[24rem] sm:h-[520px] sm:max-w-lg">
+    <div className="hero-in hero-d3 relative mx-auto h-[420px] w-full max-w-[24rem] sm:h-[520px] sm:max-w-lg">
       <div
         aria-hidden="true"
         className="absolute right-0 top-4 h-40 w-40 opacity-25"
@@ -266,8 +266,10 @@ function HeroCollage() {
 function HowItWorks() {
   return (
     <section className="mx-auto max-w-6xl px-4 py-16">
-      <h2 className="text-center font-display text-3xl font-bold">Comment ça marche</h2>
-      <ol className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <h2 data-reveal className="text-center font-display text-3xl font-bold">
+        Comment ça marche
+      </h2>
+      <ol data-reveal-stagger className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {STEPS.map((step, i) => (
           <li key={step.title} className="relative rounded-3xl border border-border bg-card p-6">
             <span className="absolute right-5 top-4 font-display text-5xl font-bold text-accent/15">
@@ -402,8 +404,14 @@ function Builder() {
         className="absolute inset-0 bg-gradient-to-b from-sidebar/95 via-sidebar/85 to-sidebar/95"
       />
       <div className="relative mx-auto max-w-6xl px-4">
-        <p className="text-xs font-bold uppercase tracking-widest text-accent">Votre abonnement</p>
-        <h2 className="mt-2 font-display text-3xl font-bold sm:text-4xl">
+        <p data-reveal className="text-xs font-bold uppercase tracking-widest text-accent">
+          Votre abonnement
+        </p>
+        <h2
+          data-reveal
+          data-reveal-delay="100"
+          className="mt-2 font-display text-3xl font-bold sm:text-4xl"
+        >
           Composez-le en quatre étapes
         </h2>
 
@@ -424,7 +432,11 @@ function Builder() {
             Les formules d'abonnement arrivent très bientôt.
           </p>
         ) : (
-          <div className="mt-10 overflow-hidden rounded-[2rem] bg-card/80 text-foreground shadow-warm ring-1 ring-white/30 backdrop-blur-xl">
+          <div
+            data-reveal
+            data-reveal-delay="200"
+            className="mt-10 overflow-hidden rounded-[2rem] bg-card/80 text-foreground shadow-warm ring-1 ring-white/30 backdrop-blur-xl"
+          >
             <div className="grid gap-10 p-5 sm:p-8 lg:grid-cols-2">
               <div className="min-w-0">
                 <StepTitle n={1}>La formule</StepTitle>
@@ -862,7 +874,10 @@ function Tracking() {
       className="mx-auto grid max-w-5xl scroll-mt-24 items-center gap-8 px-4 py-16 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]"
     >
       {/* Illustration : le tableau « Mon abonnement » et une abonnée qui savoure son repas */}
-      <div className="relative mx-auto w-full max-w-[17rem] sm:max-w-xs lg:max-w-none">
+      <div
+        data-reveal="left"
+        className="relative mx-auto w-full max-w-[17rem] sm:max-w-xs lg:max-w-none"
+      >
         <div
           aria-hidden="true"
           className="absolute left-1/2 top-1/2 aspect-square w-[85%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/10"
@@ -882,7 +897,7 @@ function Tracking() {
       </div>
 
       <div>
-        <div className="text-center lg:text-left">
+        <div data-reveal className="text-center lg:text-left">
           <p className="text-xs font-bold uppercase tracking-widest text-accent">Déjà abonné ?</p>
           <h2 className="mt-2 font-display text-3xl font-bold">Suivez vos repas</h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground lg:mx-0">
@@ -1115,8 +1130,10 @@ function Faq() {
   return (
     <section className="bg-cream py-16">
       <div className="mx-auto max-w-3xl px-4">
-        <h2 className="text-center font-display text-3xl font-bold">Questions fréquentes</h2>
-        <div className="mt-8 space-y-3">
+        <h2 data-reveal className="text-center font-display text-3xl font-bold">
+          Questions fréquentes
+        </h2>
+        <div data-reveal-stagger className="mt-8 space-y-3">
           {items.map(([q, a]) => (
             <details key={q} className="group rounded-2xl bg-card px-5 py-4">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">

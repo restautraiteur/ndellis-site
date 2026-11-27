@@ -433,6 +433,21 @@
   animation: hero-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: var(--hero-delay, 0ms);
 }
+.hero-d1 {
+  --hero-delay: 120ms;
+}
+.hero-d2 {
+  --hero-delay: 240ms;
+}
+.hero-d3 {
+  --hero-delay: 380ms;
+}
+.hero-d4 {
+  --hero-delay: 520ms;
+}
+.hero-d5 {
+  --hero-delay: 660ms;
+}
 .hero-zoom {
   animation: hero-zoom 2.8s cubic-bezier(0.22, 1, 0.36, 1) both;
 }

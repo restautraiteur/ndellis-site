@@ -96,9 +96,11 @@ export function MonthMenuPage() {
       <SiteHeader overlay />
       <section className="bg-sidebar text-sidebar-foreground">
         <div className="mx-auto max-w-7xl px-4 pb-24 pt-36 sm:pt-44">
-          <p className="text-xs font-bold uppercase tracking-widest text-accent">Menus</p>
-          <h1 className="mt-2 font-display text-4xl font-bold sm:text-5xl">Les menus du mois</h1>
-          <p className="mt-2 max-w-xl text-sm text-sidebar-foreground/80">
+          <p className="hero-in text-xs font-bold uppercase tracking-widest text-accent">Menus</p>
+          <h1 className="hero-in hero-d1 mt-2 font-display text-4xl font-bold sm:text-5xl">
+            Les menus du mois
+          </h1>
+          <p className="hero-in hero-d2 mt-2 max-w-xl text-sm text-sidebar-foreground/80">
             Tous les plats prévus, jour par jour. Choisissez votre plat pour chaque jour : il
             s'ajoute à votre panier, rangé par date.
           </p>
@@ -106,7 +108,7 @@ export function MonthMenuPage() {
       </section>
 
       <main className="mx-auto max-w-7xl px-4 pb-16">
-        <div className="relative z-10 -mt-16 overflow-hidden rounded-3xl border border-border bg-card shadow-warm">
+        <div className="hero-in hero-d3 relative z-10 -mt-16 overflow-hidden rounded-3xl border border-border bg-card shadow-warm">
           {/* Bandeau du mois, comme un calendrier mural */}
           <header className="relative flex flex-wrap items-center justify-between gap-4 bg-primary px-4 pb-5 pt-6 text-primary-foreground sm:px-6">
             {/* anneaux de reliure */}

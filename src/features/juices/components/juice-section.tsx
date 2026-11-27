@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { GlassWater, Minus, Plus, ShoppingBag } from "lucide-react";
+import { GlassWater, Leaf, Minus, Plus, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import fondFruits from "@/assets/fond-fruits.jpg";
 import { Skeleton } from "@ui/components/ui/skeleton";
@@ -8,10 +8,12 @@ import { SectionPill } from "@/components/section-pill";
 import { useCart } from "@/features/cart/cart-context";
 import {
   JUICE_SIZES,
+  JUICE_TYPE_LABELS,
   juiceCatalogQuery,
   juiceVolume,
   type JuiceRow,
   type JuiceSize,
+  type JuiceType,
 } from "@core/domain/juices/api";
 import { formatPrice, STATE_LABELS } from "@core/lib/format";
 import { cn } from "@core/lib/utils";
@@ -21,6 +23,7 @@ type Juice = {
   name: string;
   description: string | null;
   photo_url: string | null;
+  type: JuiceType;
   variants: JuiceRow[];
 };
 
@@ -36,6 +39,7 @@ export function JuiceSection() {
         name: row.name,
         description: row.description,
         photo_url: row.photo_url,
+        type: row.juice_type === "detox" ? "detox" : "jus",
         variants: [],
       };
       juice.variants.push(row);
@@ -153,6 +157,19 @@ function JuiceCard({ juice }: { juice: Juice }) {
             <GlassWater className="size-14" aria-hidden="true" />
           </div>
         )}
+        <span
+          className={cn(
+            "absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider shadow-card backdrop-blur-sm",
+            juice.type === "detox" ? "bg-emerald-600/90 text-white" : "bg-card/90 text-primary",
+          )}
+        >
+          {juice.type === "detox" ? (
+            <Leaf className="size-3.5" aria-hidden="true" />
+          ) : (
+            <GlassWater className="size-3.5" aria-hidden="true" />
+          )}
+          {JUICE_TYPE_LABELS[juice.type]}
+        </span>
         {soldOut && (
           <span className="absolute right-3 top-3 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
             {STATE_LABELS["epuise"]}

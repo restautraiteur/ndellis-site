@@ -1,7 +1,7 @@
 import { useNavigate, Link } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { KeyRound, Minus, Plus, Trash2 } from "lucide-react";
+import { KeyRound, Minus, Plus, Trash2, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
@@ -10,6 +10,13 @@ import { Input } from "@ui/components/ui/input";
 import { Label } from "@ui/components/ui/label";
 import { Textarea } from "@ui/components/ui/textarea";
 import { Checkbox } from "@ui/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@ui/components/ui/select";
 import { useServerFn } from "@tanstack/react-start";
 import { DEPOSIT_AMOUNT, placeOrder } from "@/features/checkout/api";
 import { JuiceSuggestions } from "@/features/checkout/juice-suggestions";
@@ -24,6 +31,7 @@ import { juiceCatalogQuery } from "@core/domain/juices/api";
 import { startPayment } from "@/features/payment/paydunya.functions";
 import { useCart, type CartItem } from "@/features/cart/cart-context";
 import { checkSubscription, type SubscriptionCheck } from "@/features/subscriptions/api";
+import { deliveryZonesQuery, estimateDelivery } from "@/features/delivery-zones/api";
 import { CLIENT } from "@/config/client";
 import { formatDay, formatPrice, todayISO } from "@core/lib/format";
 import { cn } from "@core/lib/utils";
@@ -146,6 +154,20 @@ export function CheckoutPage() {
   const deposit = isPreorder ? due.now : 0;
   const onDelivery = !isPreorder && payable > 0 && payMode === "livraison";
 
+  // Zone de livraison : frais affichés au client, payés au livreur à la réception (hors paiement en ligne).
+  const { data: zones = [] } = useQuery({
+    ...deliveryZonesQuery(),
+    enabled: CLIENT.deliveryZones,
+  });
+  const [zoneId, setZoneId] = useState("");
+  const zone = zones.find((z) => z.id === zoneId) ?? null;
+  const delivery = useMemo(() => {
+    if (!zone) return null;
+    const menuDays = items.filter((i) => i.source !== "jus" && i.day_date).map((i) => i.day_date!);
+    const free = subCheck?.ok && subCheck.delivery_included ? coveredDays : [];
+    return { zone: zone.name, fee: zone.fee, ...estimateDelivery(zone.fee, menuDays, free) };
+  }, [zone, items, subCheck, coveredDays]);
+
   // Plats regroupés par jour du menu, puis les jus du catalogue (clé `null`) en dernier.
   const grouped = useMemo(() => {
     const map = new Map<string | null, typeof items>();
@@ -218,6 +240,9 @@ export function CheckoutPage() {
             customer: form,
             items: items.map((i) => ({ ...i })),
             subscription: result.subscription,
+            delivery: result.delivery_zone
+              ? { zone: result.delivery_zone, fee: result.delivery_fee ?? 0 }
+              : null,
           }),
         );
         clear();
@@ -233,6 +258,9 @@ export function CheckoutPage() {
             customer: form,
             items: items.map((i) => ({ ...i })),
             subscription: result.subscription,
+            delivery: result.delivery_zone
+              ? { zone: result.delivery_zone, fee: result.delivery_fee ?? 0 }
+              : null,
           }),
         );
         clear();
@@ -264,6 +292,11 @@ export function CheckoutPage() {
         customer: form,
         items: items.map((i) => ({ ...i })),
         subscription: result?.subscription ?? null,
+        delivery: result?.delivery_zone
+          ? { zone: result.delivery_zone, fee: result.delivery_fee ?? 0 }
+          : delivery
+            ? { zone: delivery.zone, fee: delivery.amount }
+            : null,
       };
       window.sessionStorage.setItem("traiteur.last_order", JSON.stringify(payload2));
       clear();
@@ -290,6 +323,11 @@ export function CheckoutPage() {
       toast.error("Veuillez compléter vos informations de livraison.");
       return;
     }
+    if (CLIENT.deliveryZones && zones.length > 0 && !zone) {
+      setErrors({ delivery_zone: "Choisissez votre zone de livraison" });
+      toast.error("Choisissez votre zone de livraison.");
+      return;
+    }
     setErrors({});
     if (!accepted) {
       toast.error("Vous devez accepter la condition de non-remboursement.");
@@ -308,6 +346,7 @@ export function CheckoutPage() {
         ...parsed.data,
         ...(subCheck?.ok && coveredDays.length > 0 ? { subscription_pin: subPin } : {}),
         ...(onDelivery ? { payment_method: "livraison" } : {}),
+        ...(zone ? { delivery_zone_id: zone.id } : {}),
       },
       items: items.map((i) =>
         i.source === "jus"
@@ -522,6 +561,39 @@ export function CheckoutPage() {
                           error={errors["address"]}
                           onChange={(v) => setForm({ ...form, address: v })}
                         />
+                        {CLIENT.deliveryZones && zones.length > 0 && (
+                          <div className="space-y-2">
+                            <Label htmlFor="delivery_zone">Zone de livraison *</Label>
+                            <Select value={zoneId} onValueChange={setZoneId}>
+                              <SelectTrigger id="delivery_zone">
+                                <SelectValue placeholder="Choisissez votre quartier" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {zones.map((z) => (
+                                  <SelectItem key={z.id} value={z.id}>
+                                    {z.name} · {formatPrice(z.fee)}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            {errors["delivery_zone"] ? (
+                              <p className="text-xs text-destructive">{errors["delivery_zone"]}</p>
+                            ) : (
+                              <p className="text-xs text-muted-foreground">
+                                Frais payés au livreur à la réception. Votre quartier n'y est pas ?{" "}
+                                <a
+                                  href={`https://wa.me/${CLIENT.whatsapp}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="underline"
+                                >
+                                  Écrivez-nous
+                                </a>
+                                .
+                              </p>
+                            )}
+                          </div>
+                        )}
                         <Field
                           id="address_extra"
                           label="Complément d'adresse"
@@ -658,6 +730,25 @@ export function CheckoutPage() {
                       <span>Total</span>
                       <span>{formatPrice(payable)}</span>
                     </div>
+                    {delivery && (
+                      <div className="rounded-lg border border-border p-3 text-sm">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="flex items-center gap-2 font-semibold">
+                            <Truck className="size-4 text-primary" /> Livraison · {delivery.zone}
+                          </span>
+                          <span className="font-semibold">
+                            {delivery.amount === 0 ? "Offerte" : formatPrice(delivery.amount)}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {delivery.amount === 0
+                            ? "Incluse dans votre abonnement."
+                            : delivery.deliveries > 1
+                              ? `Estimation : ${delivery.deliveries} livraisons × ${formatPrice(delivery.fee)}, à régler au livreur à chaque réception (en plus du total).`
+                              : "À régler au livreur à la réception, en plus du total."}
+                        </p>
+                      </div>
+                    )}
 
                     {!isPreorder && payable > 0 && (
                       <div role="radiogroup" aria-label="Mode de paiement" className="grid gap-2">

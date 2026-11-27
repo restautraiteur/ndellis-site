@@ -22,6 +22,11 @@ export const CLIENT = {
   partners: false,
   /** Livraisons individuelles (adresse + paiement). */
   individualOrders: true,
+  /**
+   * Zones de livraison (réglées par le gérant, page « Livraison » du back-office) : le client choisit
+   * sa zone au panier et voit les frais, payés au livreur à la réception (hors paiement en ligne).
+   */
+  deliveryZones: true,
 } as const;
 
 /** Lien WhatsApp du restaurant. */

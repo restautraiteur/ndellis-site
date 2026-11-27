@@ -42,6 +42,8 @@ export type SubscriptionCheck =
       remaining_after: number;
       balance: number;
       days: { date: string; covered: boolean; reason: string | null }[];
+      /** Formule « livraison incluse » : pas de frais de livraison les jours couverts. */
+      delivery_included?: boolean;
     };
 
 export const plansQuery = () =>

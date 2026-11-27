@@ -14,6 +14,8 @@ export type PlaceOrderPayload = {
     payment_reference?: string | undefined;
     /** Code abonné : un plat par jour ouvré est alors pris en charge par l'abonnement. */
     subscription_pin?: string | undefined;
+    /** Zone de livraison choisie (frais payés au livreur, hors paiement en ligne). */
+    delivery_zone_id?: string | undefined;
   };
   /** Plat du menu (`day_product_id`) ou format de jus du catalogue (`variant_id`). */
   items: (({ day_product_id: string } | { variant_id: string }) & { quantity: number })[];
@@ -25,12 +27,18 @@ export async function placeOrder(payload: PlaceOrderPayload) {
     p_items: payload.items,
   });
   if (error) throw new Error(error.message);
+  // Code abonné refusé : la base répond { ok: false, error } (le compteur d'essais est conservé).
+  const refused = data as { ok?: boolean; error?: string } | null;
+  if (refused?.ok === false) throw new Error(refused.error ?? "Commande refusée.");
   return data as {
     reference: string;
     total: number;
     order_id: string;
     order_type: string;
     deposit_required: number;
+    delivery_zone?: string | null;
+    delivery_fee?: number;
+    delivery_days?: number;
     subscription: { covered_days: string[]; discount: number; remaining: number } | null;
   };
 }

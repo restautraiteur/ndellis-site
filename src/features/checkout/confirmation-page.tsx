@@ -29,6 +29,8 @@ type StoredOrder = {
   };
   items: { name: string; quantity: number; price: number; day_date: string | null }[];
   subscription?: { covered_days: string[]; discount: number; remaining: number } | null;
+  /** Zone de livraison et frais (payés au livreur à la réception, hors paiement en ligne). */
+  delivery?: { zone: string; fee: number } | null;
 };
 
 export function ConfirmationPage() {
@@ -143,6 +145,14 @@ export function ConfirmationPage() {
             {order.pay_on_delivery && (
               <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm font-medium text-amber-900">
                 À payer à la livraison : {formatPrice(order.total)} (espèces ou Wave au livreur).
+              </p>
+            )}
+            {order.delivery && (
+              <p className="mt-2 rounded-lg border border-border p-3 text-sm">
+                <span className="font-semibold">Livraison · {order.delivery.zone} :</span>{" "}
+                {order.delivery.fee === 0
+                  ? "offerte (incluse dans votre abonnement)."
+                  : `${formatPrice(order.delivery.fee)}, à régler directement au livreur à la réception.`}
               </p>
             )}
             {order.order_type === "precommande" && (order.deposit_required ?? 0) > 0 && (

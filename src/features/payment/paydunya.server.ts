@@ -39,7 +39,8 @@ export async function createInvoice(input: {
 }) {
   if (!key("PAYDUNYA_MASTER_KEY") || !key("PAYDUNYA_PRIVATE_KEY") || !key("PAYDUNYA_TOKEN")) {
     throw new Error(
-      "Le paiement est momentanément indisponible. Contactez-nous pour finaliser votre commande.",
+      // Code P1 : clé(s) absente(s) sur Vercel (P = PayDunya, B = Bictorys), pour le diagnostic.
+      "Le paiement est momentanément indisponible. Contactez-nous pour finaliser votre commande. (code P1)",
     );
   }
   const res = await fetch(`${base()}/checkout-invoice/create`, {

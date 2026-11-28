@@ -53,7 +53,8 @@ export async function createCharge(input: {
 }) {
   if (!key("BICTORYS_API_KEY")) {
     throw new Error(
-      "Le paiement est momentanément indisponible. Contactez-nous pour finaliser votre commande.",
+      // Code B1 : clé(s) absente(s) sur Vercel (P = PayDunya, B = Bictorys), pour le diagnostic.
+      "Le paiement est momentanément indisponible. Contactez-nous pour finaliser votre commande. (code B1)",
     );
   }
   const res = await fetch(`${base()}/charges`, {

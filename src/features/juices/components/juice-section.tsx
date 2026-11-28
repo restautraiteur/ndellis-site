@@ -89,7 +89,7 @@ export function JuiceSection() {
         {/* Sur mobile : défilement horizontal (on voit le jus suivant), comme les plats du menu. */}
         <div
           data-reveal-stagger
-          className="-mx-4 mt-10 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 scrollbar-hide sm:mx-0 sm:grid sm:snap-none sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 xl:grid-cols-4"
+          className="-mx-4 mt-10 flex items-start snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 scrollbar-hide sm:mx-0 sm:grid sm:items-stretch sm:snap-none sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 xl:grid-cols-4"
         >
           {isLoading
             ? [0, 1, 2].map((i) => (
@@ -140,7 +140,7 @@ function JuiceCard({ juice }: { juice: Juice }) {
         soldOut && "opacity-60 grayscale",
       )}
     >
-      <div className="relative aspect-[3/4] overflow-hidden rounded-3xl bg-secondary shadow-card transition-all duration-500 group-hover:-translate-y-1.5 group-hover:shadow-warm">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-3xl sm:aspect-[3/4] bg-secondary shadow-card transition-all duration-500 group-hover:-translate-y-1.5 group-hover:shadow-warm">
         {juice.photo_url ? (
           <img
             src={juice.photo_url}
@@ -177,7 +177,7 @@ function JuiceCard({ juice }: { juice: Juice }) {
         )}
       </div>
 
-      <div className="relative mt-4 flex flex-1 flex-col rounded-2xl border border-border/60 bg-card p-5 shadow-card transition-all duration-500 group-hover:-translate-y-1 group-hover:shadow-warm">
+      <div className="relative mt-3 flex flex-1 flex-col rounded-2xl border border-border/60 bg-card p-4 sm:mt-4 sm:p-5 shadow-card transition-all duration-500 group-hover:-translate-y-1 group-hover:shadow-warm">
         <h3 className="text-lg font-medium text-foreground">{juice.name}</h3>
         {juice.description && (
           <p
@@ -189,7 +189,7 @@ function JuiceCard({ juice }: { juice: Juice }) {
           </p>
         )}
 
-        <div role="radiogroup" aria-label="Format" className="mt-4 grid grid-cols-2 gap-2">
+        <div role="radiogroup" aria-label="Format" className="mt-3 grid grid-cols-2 gap-2 sm:mt-4">
           {juice.variants.map((v) => {
             const selected = v.size === size;
             const out = v.state !== "disponible";
@@ -221,7 +221,7 @@ function JuiceCard({ juice }: { juice: Juice }) {
           })}
         </div>
 
-        <div className="mt-auto flex items-center justify-between gap-4 pt-5">
+        <div className="flex items-center justify-between gap-4 pt-4 sm:mt-auto sm:pt-5">
           <div>
             <p className="font-bold text-foreground">{formatPrice(variant.price)}</p>
             <p className="text-xs text-muted-foreground">

@@ -12,6 +12,9 @@ const base = () =>
 /** Clé lue sur Vercel, sans espaces ni retours à la ligne collés par erreur. */
 const key = (name: string) => (process.env[name] ?? "").trim();
 
+/** Clé secrète Bictorys (nom attendu : BICTORYS_API_KEY ; « BICTORYS_API » accepté, saisi ainsi chez Ndelli's). */
+const apiKey = () => key("BICTORYS_API_KEY") || key("BICTORYS_API");
+
 export type PaymentStatus = "completed" | "pending" | "failed";
 
 /** Ce que le paiement règle : une commande, ou un versement d'abonnement. */
@@ -51,7 +54,7 @@ export async function createCharge(input: {
   errorUrl: string;
   customer?: { name?: string | null; phone?: string | null };
 }) {
-  if (!key("BICTORYS_API_KEY")) {
+  if (!apiKey()) {
     // Diagnostic : noms (jamais les valeurs) des variables Bictorys visibles par le site.
     const seen = Object.keys(process.env)
       .filter((name) => /bictorys|payment_provider/i.test(name))
@@ -63,7 +66,7 @@ export async function createCharge(input: {
   }
   const res = await fetch(`${base()}/charges`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-API-Key": key("BICTORYS_API_KEY") },
+    headers: { "Content-Type": "application/json", "X-API-Key": apiKey() },
     body: JSON.stringify({
       amount: input.amount,
       currency: "XOF",
@@ -107,7 +110,7 @@ export async function createCharge(input: {
 export async function getTransaction(transactionId: string) {
   if (!/^[0-9a-f-]{36}$/i.test(transactionId)) return null;
   const res = await fetch(`${base()}/transactions/${transactionId}`, {
-    headers: { "X-API-Key": key("BICTORYS_API_KEY") },
+    headers: { "X-API-Key": apiKey() },
   }).catch(() => null);
   if (!res?.ok) return null;
   const json = (await res.json().catch(() => null)) as {

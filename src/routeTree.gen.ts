@@ -14,6 +14,7 @@ import { Route as AbonnementRouteImport } from './routes/abonnement'
 import { Route as CommandeRouteImport } from './routes/commande'
 import { Route as ConfirmationRouteImport } from './routes/confirmation'
 import { Route as MenusRouteImport } from './routes/menus'
+import { Route as ApiPublicBictorysWebhookRouteImport } from './routes/api/public/bictorys-webhook'
 import { Route as ApiPublicPaydunyaIpnRouteImport } from './routes/api/public/paydunya-ipn'
 
 const IndexRoute = IndexRouteImport.update({
@@ -41,6 +42,12 @@ const MenusRoute = MenusRouteImport.update({
   path: '/menus',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicBictorysWebhookRoute =
+  ApiPublicBictorysWebhookRouteImport.update({
+    id: '/api/public/bictorys-webhook',
+    path: '/api/public/bictorys-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicPaydunyaIpnRoute = ApiPublicPaydunyaIpnRouteImport.update({
   id: '/api/public/paydunya-ipn',
   path: '/api/public/paydunya-ipn',
@@ -53,6 +60,7 @@ export interface FileRoutesByFullPath {
   '/commande': typeof CommandeRoute
   '/confirmation': typeof ConfirmationRoute
   '/menus': typeof MenusRoute
+  '/api/public/bictorys-webhook': typeof ApiPublicBictorysWebhookRoute
   '/api/public/paydunya-ipn': typeof ApiPublicPaydunyaIpnRoute
 }
 export interface FileRoutesByTo {
@@ -61,6 +69,7 @@ export interface FileRoutesByTo {
   '/commande': typeof CommandeRoute
   '/confirmation': typeof ConfirmationRoute
   '/menus': typeof MenusRoute
+  '/api/public/bictorys-webhook': typeof ApiPublicBictorysWebhookRoute
   '/api/public/paydunya-ipn': typeof ApiPublicPaydunyaIpnRoute
 }
 export interface FileRoutesById {
@@ -70,6 +79,7 @@ export interface FileRoutesById {
   '/commande': typeof CommandeRoute
   '/confirmation': typeof ConfirmationRoute
   '/menus': typeof MenusRoute
+  '/api/public/bictorys-webhook': typeof ApiPublicBictorysWebhookRoute
   '/api/public/paydunya-ipn': typeof ApiPublicPaydunyaIpnRoute
 }
 export interface FileRouteTypes {
@@ -80,6 +90,7 @@ export interface FileRouteTypes {
     | '/commande'
     | '/confirmation'
     | '/menus'
+    | '/api/public/bictorys-webhook'
     | '/api/public/paydunya-ipn'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -88,6 +99,7 @@ export interface FileRouteTypes {
     | '/commande'
     | '/confirmation'
     | '/menus'
+    | '/api/public/bictorys-webhook'
     | '/api/public/paydunya-ipn'
   id:
     | '__root__'
@@ -96,6 +108,7 @@ export interface FileRouteTypes {
     | '/commande'
     | '/confirmation'
     | '/menus'
+    | '/api/public/bictorys-webhook'
     | '/api/public/paydunya-ipn'
   fileRoutesById: FileRoutesById
 }
@@ -105,6 +118,7 @@ export interface RootRouteChildren {
   CommandeRoute: typeof CommandeRoute
   ConfirmationRoute: typeof ConfirmationRoute
   MenusRoute: typeof MenusRoute
+  ApiPublicBictorysWebhookRoute: typeof ApiPublicBictorysWebhookRoute
   ApiPublicPaydunyaIpnRoute: typeof ApiPublicPaydunyaIpnRoute
 }
 
@@ -145,6 +159,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MenusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/bictorys-webhook': {
+      id: '/api/public/bictorys-webhook'
+      path: '/api/public/bictorys-webhook'
+      fullPath: '/api/public/bictorys-webhook'
+      preLoaderRoute: typeof ApiPublicBictorysWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/paydunya-ipn': {
       id: '/api/public/paydunya-ipn'
       path: '/api/public/paydunya-ipn'
@@ -161,6 +182,7 @@ const rootRouteChildren: RootRouteChildren = {
   CommandeRoute: CommandeRoute,
   ConfirmationRoute: ConfirmationRoute,
   MenusRoute: MenusRoute,
+  ApiPublicBictorysWebhookRoute: ApiPublicBictorysWebhookRoute,
   ApiPublicPaydunyaIpnRoute: ApiPublicPaydunyaIpnRoute,
 }
 export const routeTree = rootRouteImport

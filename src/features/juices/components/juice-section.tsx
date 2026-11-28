@@ -201,11 +201,11 @@ function JuiceCard({ juice }: { juice: Juice }) {
                 aria-checked={selected}
                 onClick={() => setSize(v.size)}
                 className={cn(
-                  "rounded-xl border px-3 py-2 text-left transition-colors",
+                  "rounded-xl border px-2.5 py-2 text-left transition-colors sm:px-3",
                   selected ? "border-accent bg-accent/10" : "border-border hover:border-accent/60",
                 )}
               >
-                <span className="block text-sm font-semibold text-foreground">
+                <span className="block whitespace-nowrap text-[13px] font-semibold text-foreground sm:text-sm">
                   {JUICE_SIZES.find((s) => s.size === v.size)?.label} · {juiceVolume(v.size)}
                 </span>
                 <span

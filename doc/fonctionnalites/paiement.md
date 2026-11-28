@@ -26,3 +26,39 @@ Sans ces clés, le client voit le message « Le paiement est momentanément indi
 ## Acompte de précommande (4 octobre 2026)
 - **1 500 F par plat** des jours suivants (2 plats → 3 000 F). Panier mixte : plats du jour payés en entier + acompte pour les jours suivants ; les jus suivent le premier jour de livraison (payés maintenant s'il s'agit d'aujourd'hui). Le reste se paie à la livraison.
 - Calcul fait par la base (`place_order`, migration `20261004110000_acompte_par_plat.sql`) ; `orders.deposit_required` = somme payée maintenant. Le panier affiche « À payer maintenant » avec le détail et le reste à la livraison.
+
+## Bictorys, au choix du client (28 novembre 2026)
+Chaque client choisit son prestataire sur Vercel avec `PAYMENT_PROVIDER` : `bictorys` ou `paydunya` (par défaut,
+pour les clients installés avant). Les pages du site sont les mêmes ; le texte dit « Paiement en ligne sécurisé ».
+
+**Fonctionnement avec Bictorys**
+1. `startPayment` / `startSubscriptionPayment` créent un paiement Bictorys (`POST /pay/v1/charges`) avec la
+   référence `order_<id>` ou `subpay_<id>` (`merchantReference`), puis envoient le client sur la page Bictorys.
+2. Retour : `/confirmation?token=order_<id>` ou `/abonnement?token=subpay_<id>` ; annulation : panier ou suivi
+   d'abonnement avec `?paiement=annule`.
+3. Bictorys prévient le site sur `/api/public/bictorys-webhook`. Le secret reçu dans `X-Secret-Key` doit être
+   égal à `BICTORYS_WEBHOOK_SECRET`, sinon 401. La transaction est relue chez Bictorys quand c'est possible ;
+   devise XOF exigée, montant au moins égal au dû. La commande passe à `paye` / `acompte_paye`
+   (`payment_method = bictorys`, numéro de transaction dans `payment_reference`) ; un versement d'abonnement
+   passe à `paye` et la base confirme l'abonnement.
+4. `checkPayment` reconnaît une référence Bictorys et attend jusqu'à ~6 s la confirmation du webhook.
+
+**Configuration par client (Vercel, projet du site)**
+```
+PAYMENT_PROVIDER=bictorys
+BICTORYS_MODE=test        # retirer (ou live) pour encaisser réellement, avec les clés réelles
+BICTORYS_API_KEY=
+BICTORYS_WEBHOOK_SECRET=
+```
+Dans Bictorys > Développeurs > Webhooks (en mode test, puis à nouveau en mode réel) : adresse
+`https://www.ndellis.com/api/public/bictorys-webhook` (avec `www` : `ndellis.com` redirige, et une redirection ferait perdre la notification) et le même secret.
+
+**Base** : migration `paiement_bictorys` (back-office) : `subscription_payments.method` accepte `bictorys`, et un
+versement Bictorys payé confirme l'abonnement comme PayDunya.
+
+| Fichier | Rôle |
+| --- | --- |
+| `provider.server.ts` | Prestataire actif (`PAYMENT_PROVIDER`) |
+| `bictorys.server.ts` | Appels à l'API Bictorys et enregistrement du résultat |
+| `checkout-url.ts` | Liens de paiement acceptés (PayDunya ou Bictorys uniquement) |
+| `src/routes/api/public/bictorys-webhook.ts` | Notification de Bictorys |

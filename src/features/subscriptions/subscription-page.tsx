@@ -30,6 +30,7 @@ import {
   type SubscriptionPlan,
 } from "@/features/subscriptions/api";
 import { checkPayment, startSubscriptionPayment } from "@/features/payment/paydunya.functions";
+import { isCheckoutUrl } from "@/features/payment/checkout-url";
 import fonioCrevettes from "@/assets/fonio-crevettes.jpg";
 import platPoisson from "@/assets/plat-senegalais-2.jpg";
 import platPoulet from "@/assets/plat-senegalais-5.jpg";
@@ -314,7 +315,7 @@ function Builder() {
   const payOnline = useServerFn(startSubscriptionPayment);
   const check = useServerFn(checkPayment);
 
-  // Retour de PayDunya : on réaffiche l'abonnement créé (et son code) avec l'état du paiement.
+  // Retour du paiement en ligne : on réaffiche l'abonnement créé (et son code) avec l'état du paiement.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const token = params.get("token");
@@ -371,7 +372,7 @@ function Builder() {
       if (result.payment_mode === "en_ligne") {
         try {
           const { url } = await payOnline({ data: { subscriptionId: result.id, pin: result.pin } });
-          if (url && /^https:\/\/(app\.|www\.)?paydunya\.com\//.test(url)) {
+          if (url && isCheckoutUrl(url)) {
             window.location.href = url;
             return;
           }
@@ -579,7 +580,7 @@ function Builder() {
                 {!valid
                   ? "Indiquez votre nom et votre téléphone pour réserver."
                   : paymentMode === "en_ligne"
-                    ? "Paiement sécurisé par PayDunya. Votre code abonné s'affiche au retour."
+                    ? "Paiement en ligne sécurisé. Votre code abonné s'affiche au retour."
                     : `Rien à payer maintenant : ${CLIENT.name} vous appelle pour confirmer et encaisser.`}
               </p>
               <button
@@ -1067,7 +1068,7 @@ function BalanceBox({ sub, balance, pin }: { sub: MySubscription; balance: numbe
   const mutation = useMutation({
     mutationFn: () => pay({ data: { subscriptionId: sub.id, pin } }),
     onSuccess: ({ url }) => {
-      if (url && /^https:\/\/(app\.|www\.)?paydunya\.com\//.test(url)) window.location.href = url;
+      if (url && isCheckoutUrl(url)) window.location.href = url;
     },
     onError: (error: Error) => toast.error(error.message),
   });

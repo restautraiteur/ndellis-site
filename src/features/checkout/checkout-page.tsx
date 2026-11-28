@@ -29,6 +29,7 @@ import { isCancelledError } from "@core/lib/db";
 import { publicMenuQuery } from "@core/domain/menu/api";
 import { juiceCatalogQuery } from "@core/domain/juices/api";
 import { startPayment } from "@/features/payment/paydunya.functions";
+import { isCheckoutUrl } from "@/features/payment/checkout-url";
 import { useCart, type CartItem } from "@/features/cart/cart-context";
 import { checkSubscription, type SubscriptionCheck } from "@/features/subscriptions/api";
 import { deliveryZonesQuery, estimateDelivery } from "@/features/delivery-zones/api";
@@ -281,8 +282,7 @@ export function CheckoutPage() {
           }),
         );
       const { url } = await pay({ data: { orderId } });
-      if (!url || !/^https:\/\/(app\.|www\.)?paydunya\.com\//.test(url))
-        throw new Error("Lien de paiement invalide. Réessayez.");
+      if (!url || !isCheckoutUrl(url)) throw new Error("Lien de paiement invalide. Réessayez.");
       const payload2 = {
         reference: result?.reference ?? pending?.reference,
         total: result?.total ?? pending?.total ?? total,
@@ -849,7 +849,7 @@ export function CheckoutPage() {
                           </ul>
                         )}
                         <p className="text-xs text-muted-foreground">
-                          Paiement sécurisé par PayDunya : Wave, Orange Money, Free Money ou carte
+                          Paiement en ligne sécurisé : Wave, Orange Money, Free Money ou carte
                           bancaire.
                           {isPreorder && " L'acompte n'est pas remboursable."}
                         </p>

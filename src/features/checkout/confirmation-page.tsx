@@ -84,7 +84,7 @@ export function ConfirmationPage() {
                 {payStatus === "checking"
                   ? "Vérification du paiement en cours…"
                   : payStatus === "completed"
-                    ? "Paiement PayDunya confirmé. Merci !"
+                    ? "Paiement confirmé. Merci !"
                     : payStatus === "pending"
                       ? "Paiement en attente de confirmation. Nous vous tiendrons informé."
                       : `Le paiement n'a pas abouti. Contactez-nous sur WhatsApp au ${CLIENT.whatsappDisplay}.`}

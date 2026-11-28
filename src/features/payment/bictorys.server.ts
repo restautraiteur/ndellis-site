@@ -52,9 +52,13 @@ export async function createCharge(input: {
   customer?: { name?: string | null; phone?: string | null };
 }) {
   if (!key("BICTORYS_API_KEY")) {
+    // Diagnostic : noms (jamais les valeurs) des variables Bictorys visibles par le site.
+    const seen = Object.keys(process.env)
+      .filter((name) => /bictorys|payment_provider/i.test(name))
+      .map((name) => `${name}${key(name) ? "" : " (vide)"}`)
+      .join(", ");
     throw new Error(
-      // Code B1 : clé(s) absente(s) sur Vercel (P = PayDunya, B = Bictorys), pour le diagnostic.
-      "Le paiement est momentanément indisponible. Contactez-nous pour finaliser votre commande. (code B1)",
+      `Le paiement est momentanément indisponible. Contactez-nous pour finaliser votre commande. (code B1 · ${seen || "aucune variable Bictorys"})`,
     );
   }
   const res = await fetch(`${base()}/charges`, {

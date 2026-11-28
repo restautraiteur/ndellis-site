@@ -147,6 +147,12 @@ export async function syncPayment(token: string) {
       .from("orders")
       .update({ payment_status: paid, paid_amount: result.amount })
       .eq("id", order.id);
+    // Payée en ligne : la commande est confirmée d'office (la gérante n'a rien à valider).
+    await supabaseAdmin
+      .from("orders")
+      .update({ status: "confirmee" })
+      .eq("id", order.id)
+      .eq("status", "nouvelle");
     return { status: "completed" as const };
   }
   if (result.status === "cancelled" || result.status === "failed") {

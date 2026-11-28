@@ -171,6 +171,12 @@ export async function applyPaymentResult(
           ...(transactionId ? { payment_reference: transactionId } : {}),
         })
         .eq("id", order.id);
+      // Payée en ligne : la commande est confirmée d'office (la gérante n'a rien à valider).
+      await supabaseAdmin
+        .from("orders")
+        .update({ status: "confirmee" })
+        .eq("id", order.id)
+        .eq("status", "nouvelle");
       return "completed";
     }
     if (status === "failed" && order.payment_status === "en_attente_paiement") {

@@ -54,7 +54,7 @@ export function JuiceSuggestions() {
                 )}
               </div>
               <div className="space-y-1.5 p-2.5">
-                <p className="truncate text-sm font-semibold">{first.name}</p>
+                <p className="break-words text-sm font-semibold leading-snug">{first.name}</p>
                 {variants.map((v) => (
                   <button
                     key={v.variant_id}

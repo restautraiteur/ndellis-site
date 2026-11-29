@@ -425,7 +425,7 @@ function DishEvent({ row, large }: { row: MenuRow; large?: boolean }) {
       <div className="min-w-0 flex-1 leading-tight">
         <p
           className={cn(
-            "line-clamp-2 break-words font-semibold first-letter:uppercase",
+            "break-words font-semibold leading-snug first-letter:uppercase",
             large ? "text-sm" : "text-[13px]",
           )}
         >

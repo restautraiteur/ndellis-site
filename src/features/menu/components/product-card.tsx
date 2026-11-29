@@ -93,7 +93,10 @@ export function ProductCard({ row }: { row: MenuRow }) {
               {row.dish_category}
             </span>
           )}
-          <h4 className="truncate text-lg font-medium text-foreground">{row.name}</h4>
+          {/* Nom complet, sur plusieurs lignes si besoin (jamais coupé par « … ») */}
+          <h4 className="break-words text-lg font-medium leading-snug text-foreground">
+            {row.name}
+          </h4>
           <p className="mt-0.5 font-bold text-foreground">{formatPrice(row.price)}</p>
         </div>
         <span className="h-10 w-px shrink-0 bg-border" aria-hidden="true" />

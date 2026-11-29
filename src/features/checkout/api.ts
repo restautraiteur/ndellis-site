@@ -16,6 +16,8 @@ export type PlaceOrderPayload = {
     subscription_pin?: string | undefined;
     /** Zone de livraison choisie (frais payés au livreur, hors paiement en ligne). */
     delivery_zone_id?: string | undefined;
+    /** Jus commandés seuls : jour de livraison choisi (aujourd'hui à J+7). */
+    juice_date?: string | undefined;
   };
   /** Plat du menu (`day_product_id`) ou format de jus du catalogue (`variant_id`). */
   items: (({ day_product_id: string } | { variant_id: string }) & { quantity: number })[];

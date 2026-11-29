@@ -34,7 +34,7 @@ import { useCart, type CartItem } from "@/features/cart/cart-context";
 import { checkSubscription, type SubscriptionCheck } from "@/features/subscriptions/api";
 import { deliveryZonesQuery, estimateDelivery } from "@/features/delivery-zones/api";
 import { CLIENT } from "@/config/client";
-import { formatDay, formatPrice, todayISO } from "@core/lib/format";
+import { formatDay, formatPrice, todayISO, weekdayLabel } from "@core/lib/format";
 import { cn } from "@core/lib/utils";
 
 const customerSchema = z.object({
@@ -51,6 +51,15 @@ const customerSchema = z.object({
   landmark: z.string().trim().max(200).optional(),
   instructions: z.string().trim().max(500).optional(),
 });
+
+/** Jus seuls : livraison possible d'aujourd'hui à J+7 (même règle que la base). */
+const JUICE_DAYS_AHEAD = 7;
+
+function addDaysISO(iso: string, count: number) {
+  const date = new Date(`${iso}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + count);
+  return date.toISOString().slice(0, 10);
+}
 
 export function CheckoutPage() {
   const navigate = useNavigate();
@@ -83,9 +92,20 @@ export function CheckoutPage() {
   }, []);
 
   const today = todayISO();
+  // Jus commandés seuls : le client choisit le jour de livraison (aujourd'hui à J+7).
+  // Avec des plats, les jus sont livrés avec le premier jour du menu.
+  const juiceOnly = items.length > 0 && items.every((item) => item.source === "jus");
+  const [juiceDate, setJuiceDate] = useState(today);
+  const juiceDays = useMemo(
+    () => Array.from({ length: JUICE_DAYS_AHEAD + 1 }, (_, k) => addDaysISO(today, k)),
+    [today],
+  );
+  const juiceDay = juiceOnly && juiceDays.includes(juiceDate) ? juiceDate : today;
   const isPreorder = useMemo(
-    () => items.some((item) => item.day_date !== null && item.day_date > today),
-    [items, today],
+    () =>
+      (juiceOnly && juiceDay > today) ||
+      items.some((item) => item.day_date !== null && item.day_date > today),
+    [items, today, juiceOnly, juiceDay],
   );
 
   // Abonnés : téléphone + code → un plat par jour ouvré pris en charge (le moins cher du jour,
@@ -143,7 +163,8 @@ export function CheckoutPage() {
         preorderPlates -= 1;
       } else todayAmount -= price;
     }
-    const juicesNow = !firstDay || firstDay <= today ? juices : 0;
+    // Jus seuls (même précommandés) : payés en entier à la commande.
+    const juicesNow = juiceOnly || !firstDay || firstDay <= today ? juices : 0;
     const now =
       payable <= 0
         ? 0
@@ -151,7 +172,7 @@ export function CheckoutPage() {
           ? Math.max(todayAmount + preorderAmount + juicesNow, Math.min(DEPOSIT_AMOUNT, payable))
           : payable;
     return { now, todayAmount, preorderAmount, preorderPlates, juicesNow, later: payable - now };
-  }, [items, coveredDays, platPriceByDay, today, isPreorder, payable]);
+  }, [items, coveredDays, platPriceByDay, today, isPreorder, payable, juiceOnly]);
   const deposit = isPreorder ? due.now : 0;
   const onDelivery = !isPreorder && payable > 0 && payMode === "livraison";
 
@@ -347,6 +368,7 @@ export function CheckoutPage() {
         ...(subCheck?.ok && coveredDays.length > 0 ? { subscription_pin: subPin } : {}),
         ...(onDelivery ? { payment_method: "livraison" } : {}),
         ...(zone ? { delivery_zone_id: zone.id } : {}),
+        ...(juiceOnly && juiceDay !== today ? { juice_date: juiceDay } : {}),
       },
       items: items.map((i) =>
         i.source === "jus"
@@ -412,6 +434,46 @@ export function CheckoutPage() {
                     <h2 className="font-display text-lg font-bold text-primary">
                       {day ? formatDay(day) : "Jus"}
                     </h2>
+                    {day === null && juiceOnly && !partnerMode && (
+                      <div className="mt-3">
+                        <p id="juice-day-label" className="text-sm font-medium">
+                          Jour de livraison
+                        </p>
+                        <div
+                          role="radiogroup"
+                          aria-labelledby="juice-day-label"
+                          className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-hide sm:mx-0 sm:flex-wrap sm:px-0"
+                        >
+                          {juiceDays.map((d, k) => (
+                            <button
+                              key={d}
+                              type="button"
+                              role="radio"
+                              aria-checked={juiceDay === d}
+                              onClick={() => setJuiceDate(d)}
+                              className={cn(
+                                "shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
+                                juiceDay === d
+                                  ? "border-primary bg-primary text-primary-foreground"
+                                  : "border-border hover:border-primary/50",
+                              )}
+                            >
+                              {k === 0
+                                ? "Aujourd'hui"
+                                : k === 1
+                                  ? "Demain"
+                                  : `${weekdayLabel(d).slice(0, 3)} ${Number(d.slice(8, 10))}`}
+                            </button>
+                          ))}
+                        </div>
+                        {juiceDay > today && (
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            Précommande livrée le {formatDay(juiceDay).toLowerCase()}, payée en
+                            ligne à la commande.
+                          </p>
+                        )}
+                      </div>
+                    )}
                     <ul className="mt-3 divide-y divide-border">
                       {dayItems.map((item) => (
                         <li key={item.id} className="flex items-center justify-between gap-3 py-3">
@@ -838,20 +900,26 @@ export function CheckoutPage() {
                             )}
                             {due.juicesNow > 0 && (
                               <li className="flex justify-between gap-3">
-                                <span>Jus (livrés aujourd'hui)</span>
+                                <span>
+                                  {juiceOnly && juiceDay > today
+                                    ? `Jus (livrés le ${formatDay(juiceDay).toLowerCase()})`
+                                    : "Jus (livrés aujourd'hui)"}
+                                </span>
                                 <span>{formatPrice(due.juicesNow)}</span>
                               </li>
                             )}
-                            <li className="flex justify-between gap-3 border-t border-border pt-1 font-semibold text-foreground">
-                              <span>Reste à payer à la livraison</span>
-                              <span>{formatPrice(due.later)}</span>
-                            </li>
+                            {due.later > 0 && (
+                              <li className="flex justify-between gap-3 border-t border-border pt-1 font-semibold text-foreground">
+                                <span>Reste à payer à la livraison</span>
+                                <span>{formatPrice(due.later)}</span>
+                              </li>
+                            )}
                           </ul>
                         )}
                         <p className="text-xs text-muted-foreground">
                           Paiement en ligne sécurisé : Wave, Orange Money, Free Money ou carte
                           bancaire.
-                          {isPreorder && " L'acompte n'est pas remboursable."}
+                          {isPreorder && due.later > 0 && " L'acompte n'est pas remboursable."}
                         </p>
                       </div>
                     )}

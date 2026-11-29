@@ -164,7 +164,9 @@ export async function applyPaymentResult(
       await supabaseAdmin
         .from("orders")
         .update({
-          payment_status: order.order_type === "precommande" ? "acompte_paye" : "paye",
+          // Précommande réglée en entier (jus seuls, petit plat) : « payé », pas « acompte ».
+          payment_status:
+            order.order_type === "precommande" && due < order.total ? "acompte_paye" : "paye",
           // Les frais éventuels payés par le client ne comptent pas dans la commande
           paid_amount: due,
           payment_method: "bictorys",

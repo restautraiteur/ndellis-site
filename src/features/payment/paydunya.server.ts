@@ -136,13 +136,17 @@ export async function syncPayment(token: string) {
   const { supabaseAdmin } = await import("@core/integrations/supabase/client.server");
   const { data: order } = await supabaseAdmin
     .from("orders")
-    .select("id, order_type, payment_status")
+    .select("id, order_type, total, deposit_required, payment_status")
     .eq("paydunya_token", token)
     .maybeSingle();
   if (!order) return syncSubscriptionPayment(token);
   const result = await confirmInvoice(token);
   if (result.status === "completed") {
-    const paid = order.order_type === "precommande" ? "acompte_paye" : "paye";
+    // Précommande réglée en entier (jus seuls, petit plat) : « payé », pas « acompte ».
+    const paid =
+      order.order_type === "precommande" && order.deposit_required < order.total
+        ? "acompte_paye"
+        : "paye";
     await supabaseAdmin
       .from("orders")
       .update({ payment_status: paid, paid_amount: result.amount })

@@ -7,6 +7,8 @@ export type SubscriptionPlan = {
   meals_count: number;
   price: number;
   delivery_included: boolean;
+  /** Supplément par repas pour l'option « avec jus » (0 = option non proposée). */
+  juice_price: number;
 };
 
 /** Repas utilisé : commandé (« prevu »), livré (« pris »). */
@@ -26,6 +28,7 @@ export type MySubscription = {
   payment_mode: "telephone" | "en_ligne";
   amount_paid: number;
   remaining: number;
+  juice_included?: boolean;
   meals: SubscriptionMeal[];
 };
 
@@ -44,6 +47,8 @@ export type SubscriptionCheck =
       days: { date: string; covered: boolean; reason: string | null }[];
       /** Formule « livraison incluse » : pas de frais de livraison les jours couverts. */
       delivery_included?: boolean;
+      /** Abonnement « avec jus » : un jus 250 ml offert le jour du repas couvert. */
+      juice_included?: boolean;
     };
 
 export const plansQuery = () =>
@@ -53,7 +58,7 @@ export const plansQuery = () =>
       run<SubscriptionPlan[]>(
         db
           .from("subscription_plans")
-          .select("id, name, meals_count, price, delivery_included")
+          .select("id, name, meals_count, price, delivery_included, juice_price")
           .eq("active", true)
           .order("sort_order")
           .order("meals_count", { ascending: false }),
@@ -83,6 +88,8 @@ export async function createSubscription(input: {
   address: string;
   paymentChoice: PaymentChoice;
   paymentMode: PaymentMode;
+  /** Option « avec jus » : un jus 250 ml offert avec chaque repas. */
+  withJuice: boolean;
 }) {
   const { data, error } = await db.rpc("create_subscription", {
     p_plan: input.planId,
@@ -93,6 +100,7 @@ export async function createSubscription(input: {
       address: input.address,
       payment_choice: input.paymentChoice,
       payment_mode: input.paymentMode,
+      with_juice: input.withJuice,
     },
   });
   if (error) throw new Error(error.message);

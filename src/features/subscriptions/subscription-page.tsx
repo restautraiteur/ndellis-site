@@ -11,6 +11,7 @@ import {
   KeyRound,
   PhoneCall,
   Search,
+  GlassWater,
   Sparkles,
   Truck,
   UtensilsCrossed,
@@ -116,7 +117,7 @@ export function SubscriptionPage() {
 
 const PERKS = [
   { icon: ChefHat, label: "Cuisiné le jour même" },
-  { icon: Truck, label: "Livraison incluse" },
+  { icon: GlassWater, label: "Jus en option" },
   { icon: CreditCard, label: "Payé en une ou deux fois" },
 ];
 
@@ -309,6 +310,8 @@ function Builder() {
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [paymentChoice, setPaymentChoice] = useState<PaymentChoice>("total");
+  // Option « avec jus » : un jus 250 ml offert avec chaque repas (supplément par repas).
+  const [withJuice, setWithJuice] = useState(false);
   const [paymentMode, setPaymentMode] = useState<PaymentMode>("en_ligne");
   const [done, setDone] = useState<Created | null>(null);
   const [payStatus, setPayStatus] = useState<string | null>(null);
@@ -341,6 +344,9 @@ function Builder() {
   }, [startOptions, start]);
 
   const plan = plans.find((p) => p.id === planId) ?? null;
+  const juiceOption = !!plan && plan.juice_price > 0;
+  const juice = juiceOption && withJuice;
+  const planPrice = plan ? plan.price + (juice ? plan.juice_price * plan.meals_count : 0) : 0;
   // Jours de repas pour la plus grande formule : la date de fin de chaque formule s'en déduit.
   const maxCount = Math.max(0, ...plans.map((p) => p.meals_count));
   const { data: allDates = [] } = useQuery(subscriptionDatesQuery(start, maxCount));
@@ -365,6 +371,7 @@ function Builder() {
         phone,
         address: address.trim(),
         paymentChoice,
+        withJuice: juice,
         paymentMode,
       }),
     onSuccess: async (result) => {
@@ -385,7 +392,7 @@ function Builder() {
     },
     onError: (error: Error) => toast.error(error.message),
   });
-  const dueNow = plan ? (paymentChoice === "moitie" ? halfPrice(plan.price) : plan.price) : 0;
+  const dueNow = plan ? (paymentChoice === "moitie" ? halfPrice(planPrice) : planPrice) : 0;
 
   return (
     <section
@@ -495,6 +502,57 @@ function Builder() {
                     );
                   })}
                 </div>
+                {plan && juiceOption && (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={withJuice}
+                    onClick={() => setWithJuice(!withJuice)}
+                    className={cn(
+                      "mt-4 flex w-full items-center gap-4 rounded-2xl border-2 p-3 text-left transition-all sm:p-4",
+                      withJuice
+                        ? "border-primary bg-card shadow-warm"
+                        : "border-dashed border-border bg-card/60 hover:border-accent/50",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "flex size-12 shrink-0 items-center justify-center rounded-2xl",
+                        withJuice ? "bg-primary text-primary-foreground" : "bg-muted text-primary",
+                      )}
+                    >
+                      <GlassWater className="size-6" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">Avec jus</span>
+                      <span className="block text-sm text-muted-foreground">
+                        Un jus 250 ml offert avec chaque repas, au choix en commandant.
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end gap-1">
+                      <span className="font-bold">
+                        + {formatPrice(plan.juice_price * plan.meals_count)}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">
+                        {formatPrice(plan.juice_price)} × {plan.meals_count}
+                      </span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "relative h-6 w-11 shrink-0 rounded-full transition-colors",
+                        withJuice ? "bg-primary" : "bg-muted-foreground/30",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "absolute top-0.5 size-5 rounded-full bg-white shadow transition-all",
+                          withJuice ? "left-[1.375rem]" : "left-0.5",
+                        )}
+                      />
+                    </span>
+                  </button>
+                )}
               </div>
 
               <div className="min-w-0 space-y-10">
@@ -543,7 +601,7 @@ function Builder() {
                       selected={paymentChoice === "total"}
                       onClick={() => setPaymentChoice("total")}
                       title="En une fois"
-                      text={plan ? formatPrice(plan.price) : ""}
+                      text={plan ? formatPrice(planPrice) : ""}
                     />
                     <Choice
                       selected={paymentChoice === "moitie"}
@@ -551,7 +609,7 @@ function Builder() {
                       title="La moitié maintenant"
                       text={
                         plan
-                          ? `${formatPrice(halfPrice(plan.price))}, le reste avant votre dernier repas`
+                          ? `${formatPrice(halfPrice(planPrice))}, le reste avant votre dernier repas`
                           : ""
                       }
                     />
@@ -596,7 +654,7 @@ function Builder() {
                     ? "Réserver mes repas"
                     : paymentMode === "en_ligne"
                       ? `Payer ${formatPrice(dueNow)}`
-                      : `Réserver · ${formatPrice(plan.price)}`}
+                      : `Réserver · ${formatPrice(planPrice)}`}
               </button>
             </div>
           </div>

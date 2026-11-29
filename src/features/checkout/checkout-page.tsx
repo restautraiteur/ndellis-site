@@ -131,7 +131,21 @@ export function CheckoutPage() {
     () => (subCheck?.ok ? subCheck.days.filter((d) => d.covered).map((d) => d.date) : []),
     [subCheck],
   );
-  const discount = coveredDays.reduce((sum, day) => sum + (platPriceByDay.get(day) ?? 0), 0);
+  // Abonnement « avec jus » : un jus 250 ml (le moins cher du panier) offert si le jour de livraison des
+  // jus (premier jour du menu) est couvert par l'abonnement. Même règle que la base.
+  const juiceFree = useMemo(() => {
+    if (!subCheck?.ok || !subCheck.juice_included || !juices) return 0;
+    const menuDays = items.filter((i) => i.source !== "jus" && i.day_date).map((i) => i.day_date!);
+    const firstDay = menuDays.length ? menuDays.sort()[0]! : null;
+    if (!firstDay || !coveredDays.includes(firstDay)) return 0;
+    const small = items
+      .filter((i) => i.source === "jus")
+      .filter((i) => juices.find((r) => r.variant_id === i.id)?.size === "petit")
+      .map((i) => i.price);
+    return small.length ? Math.min(...small) : 0;
+  }, [subCheck, juices, items, coveredDays]);
+  const discount =
+    coveredDays.reduce((sum, day) => sum + (platPriceByDay.get(day) ?? 0), 0) + juiceFree;
   const payable = total - discount;
   // À payer maintenant (même calcul que la base) : plats du jour en entier, plats des jours suivants
   // 1 500 F chacun ; les jus suivent le premier jour de livraison. Le reste se paie à la livraison.
@@ -162,7 +176,7 @@ export function CheckoutPage() {
       } else todayAmount -= price;
     }
     // Jus seuls (même précommandés) : payés en entier à la commande.
-    const juicesNow = juiceOnly || !firstDay || firstDay <= today ? juices : 0;
+    const juicesNow = juiceOnly || !firstDay || firstDay <= today ? juices - juiceFree : 0;
     const now =
       payable <= 0
         ? 0
@@ -170,7 +184,7 @@ export function CheckoutPage() {
           ? Math.max(todayAmount + preorderAmount + juicesNow, Math.min(DEPOSIT_AMOUNT, payable))
           : payable;
     return { now, todayAmount, preorderAmount, preorderPlates, juicesNow, later: payable - now };
-  }, [items, coveredDays, platPriceByDay, today, isPreorder, payable, juiceOnly]);
+  }, [items, coveredDays, platPriceByDay, today, isPreorder, payable, juiceOnly, juiceFree]);
   const deposit = isPreorder ? due.now : 0;
   // Plus de « payer à la livraison » (29 nov. 2026) : commande du jour payée en entier en ligne,
   // précommande avec acompte en ligne et reste à la livraison.
@@ -784,7 +798,9 @@ export function CheckoutPage() {
                     </ul>
                     {discount > 0 && (
                       <div className="flex justify-between text-sm text-success">
-                        <span>Abonnement ({coveredDays.length} repas)</span>
+                        <span>
+                          Abonnement ({coveredDays.length} repas{juiceFree > 0 ? " + 1 jus" : ""})
+                        </span>
                         <span className="font-medium">− {formatPrice(discount)}</span>
                       </div>
                     )}

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarCheck, Check, Truck } from "lucide-react";
+import { CalendarCheck, Check } from "lucide-react";
 import { CLIENT } from "@/config/client";
 import { plansQuery } from "@/features/subscriptions/api";
 import gourmande from "@/assets/abonnement-gourmande.webp";
@@ -74,7 +74,7 @@ export function SubscriptionCta() {
           </h2>
           <p className="max-w-md text-sm text-sidebar-foreground/80 sm:text-base">
             Chaque midi, choisissez le plat du jour qui vous tente et entrez votre code : il est
-            compté sur votre abonnement, livraison incluse.
+            compté sur votre abonnement.
           </p>
           <div className="flex flex-wrap items-center gap-4">
             <Link
@@ -133,11 +133,11 @@ function Illustration({ cheapestMeal }: { cheapestMeal: number }) {
       {/* étiquette prix par repas */}
       <div className="absolute bottom-8 right-2 flex items-center gap-2 rounded-full bg-card py-1.5 pl-1.5 pr-4 text-foreground shadow-xl sm:right-0 lg:-right-4 lg:bottom-12">
         <span className="flex size-9 items-center justify-center rounded-full bg-accent text-accent-foreground">
-          <Truck className="size-4" />
+          <CalendarCheck className="size-4" />
         </span>
         <span className="text-xs leading-tight">
           <span className="block font-bold">{formatPrice(cheapestMeal)}</span>
-          <span className="text-muted-foreground">le repas, livré</span>
+          <span className="text-muted-foreground">le repas</span>
         </span>
       </div>
     </div>

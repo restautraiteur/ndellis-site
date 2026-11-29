@@ -21,7 +21,7 @@ export const startPayment = createServerFn({ method: "POST" })
     const origin = requestOrigin();
     const description =
       order.order_type === "precommande"
-        ? `Précommande ${order.reference}`
+        ? `Acompte précommande ${order.reference}`
         : `Commande ${order.reference}`;
     if (activeProvider() === "bictorys") {
       const { createCharge, referenceOf } = await import("./bictorys.server");

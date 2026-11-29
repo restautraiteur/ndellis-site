@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@ui/components/ui/select";
 import { useServerFn } from "@tanstack/react-start";
-import { placeOrder } from "@/features/checkout/api";
+import { DEPOSIT_AMOUNT, placeOrder } from "@/features/checkout/api";
 import { JuiceSuggestions } from "@/features/checkout/juice-suggestions";
 import { PartnerOrderPanel } from "@/features/checkout/partner-order-panel";
 import fondCommande from "@/assets/fond-composer-abonnement.jpg";
@@ -133,10 +133,48 @@ export function CheckoutPage() {
   );
   const discount = coveredDays.reduce((sum, day) => sum + (platPriceByDay.get(day) ?? 0), 0);
   const payable = total - discount;
-  // Tout se paie en ligne, en entier (plus d'acompte ni de paiement à la livraison) : même règle que la base.
-  // Seuls les frais de livraison restent payés au livreur.
-  const dueNow = Math.max(payable, 0);
-  const deposit = isPreorder ? dueNow : 0;
+  // À payer maintenant (même calcul que la base) : plats du jour en entier, plats des jours suivants
+  // 1 500 F chacun ; les jus suivent le premier jour de livraison. Le reste se paie à la livraison.
+  const due = useMemo(() => {
+    let todayAmount = 0;
+    let preorderAmount = 0;
+    let preorderPlates = 0;
+    let firstDay: string | null = null;
+    let juices = 0;
+    for (const item of items) {
+      if (item.source === "jus") {
+        juices += item.price * item.quantity;
+        continue;
+      }
+      if (item.day_date && (!firstDay || item.day_date < firstDay)) firstDay = item.day_date;
+      if (item.day_date && item.day_date > today) {
+        preorderAmount += Math.min(DEPOSIT_AMOUNT, item.price) * item.quantity;
+        preorderPlates += item.quantity;
+      } else {
+        todayAmount += item.price * item.quantity;
+      }
+    }
+    for (const day of coveredDays) {
+      const price = platPriceByDay.get(day) ?? 0;
+      if (day > today) {
+        preorderAmount -= Math.min(DEPOSIT_AMOUNT, price);
+        preorderPlates -= 1;
+      } else todayAmount -= price;
+    }
+    // Jus seuls (même précommandés) : payés en entier à la commande.
+    const juicesNow = juiceOnly || !firstDay || firstDay <= today ? juices : 0;
+    const now =
+      payable <= 0
+        ? 0
+        : isPreorder
+          ? Math.max(todayAmount + preorderAmount + juicesNow, Math.min(DEPOSIT_AMOUNT, payable))
+          : payable;
+    return { now, todayAmount, preorderAmount, preorderPlates, juicesNow, later: payable - now };
+  }, [items, coveredDays, platPriceByDay, today, isPreorder, payable, juiceOnly]);
+  const deposit = isPreorder ? due.now : 0;
+  // Plus de « payer à la livraison » (29 nov. 2026) : commande du jour payée en entier en ligne,
+  // précommande avec acompte en ligne et reste à la livraison.
+  const onDelivery = false;
 
   // Zone de livraison : frais affichés au client, payés au livreur à la réception (hors paiement en ligne).
   const { data: zones = [] } = useQuery({
@@ -328,6 +366,7 @@ export function CheckoutPage() {
       customer: {
         ...parsed.data,
         ...(subCheck?.ok && coveredDays.length > 0 ? { subscription_pin: subPin } : {}),
+        ...(onDelivery ? { payment_method: "livraison" } : {}),
         ...(zone ? { delivery_zone_id: zone.id } : {}),
         ...(juiceOnly && juiceDay !== today ? { juice_date: juiceDay } : {}),
       },
@@ -429,7 +468,8 @@ export function CheckoutPage() {
                         </div>
                         {juiceDay > today && (
                           <p className="mt-2 text-xs text-muted-foreground">
-                            Précommande livrée le {formatDay(juiceDay).toLowerCase()}.
+                            Précommande livrée le {formatDay(juiceDay).toLowerCase()}, payée en
+                            ligne à la commande.
                           </p>
                         )}
                       </div>
@@ -776,21 +816,66 @@ export function CheckoutPage() {
                       <div className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm font-semibold text-success">
                         Rien à payer : votre commande est entièrement comptée sur votre abonnement.
                       </div>
+                    ) : onDelivery ? (
+                      <div className="rounded-xl border-2 border-primary/30 bg-primary/5 p-4">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="font-semibold text-primary">À payer à la livraison</span>
+                          <span className="text-2xl font-bold text-primary">
+                            {formatPrice(payable)}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Rien à payer maintenant : vous réglez le livreur à la réception.
+                        </p>
+                      </div>
                     ) : (
-                      <div className="space-y-2 rounded-xl border-2 border-primary/30 bg-primary/5 p-4">
+                      <div className="space-y-3 rounded-xl border-2 border-primary/30 bg-primary/5 p-4">
                         <div className="flex items-baseline justify-between gap-3">
                           <span className="font-semibold text-primary">À payer maintenant</span>
                           <span className="text-2xl font-bold text-primary">
-                            {formatPrice(dueNow)}
+                            {formatPrice(due.now)}
                           </span>
                         </div>
+                        {isPreorder && (
+                          <ul className="space-y-1 text-sm text-muted-foreground">
+                            {due.todayAmount > 0 && (
+                              <li className="flex justify-between gap-3">
+                                <span>Plats d'aujourd'hui (en entier)</span>
+                                <span>{formatPrice(due.todayAmount)}</span>
+                              </li>
+                            )}
+                            {due.preorderPlates > 0 && (
+                              <li className="flex justify-between gap-3">
+                                <span>
+                                  Acompte précommande : {due.preorderPlates} plat
+                                  {due.preorderPlates > 1 ? "s" : ""} ×{" "}
+                                  {formatPrice(DEPOSIT_AMOUNT)}
+                                </span>
+                                <span>{formatPrice(due.preorderAmount)}</span>
+                              </li>
+                            )}
+                            {due.juicesNow > 0 && (
+                              <li className="flex justify-between gap-3">
+                                <span>
+                                  {juiceOnly && juiceDay > today
+                                    ? `Jus (livrés le ${formatDay(juiceDay).toLowerCase()})`
+                                    : "Jus (livrés aujourd'hui)"}
+                                </span>
+                                <span>{formatPrice(due.juicesNow)}</span>
+                              </li>
+                            )}
+                            {due.later > 0 && (
+                              <li className="flex justify-between gap-3 border-t border-border pt-1 font-semibold text-foreground">
+                                <span>Reste à payer à la livraison</span>
+                                <span>{formatPrice(due.later)}</span>
+                              </li>
+                            )}
+                          </ul>
+                        )}
                         <p className="text-xs text-muted-foreground">
                           Paiement en ligne sécurisé : Wave, Orange Money, Free Money ou carte
-                          bancaire. Rien à payer au livreur pour la commande
-                          {delivery && delivery.amount > 0
-                            ? " (seulement les frais de livraison)"
-                            : ""}
-                          .
+                          bancaire.
+                          {isPreorder && due.later > 0 && " L'acompte n'est pas remboursable."}
                         </p>
                       </div>
                     )}
@@ -806,7 +891,8 @@ export function CheckoutPage() {
                         className="mt-0.5"
                       />
                       <span>
-                        J'ai pris connaissance et j'accepte que ma commande soit non remboursable.
+                        J'ai pris connaissance et j'accepte que ma commande (et l'acompte de{" "}
+                        {formatPrice(DEPOSIT_AMOUNT)} par plat précommandé) soit non remboursable.
                       </span>
                     </label>
 
@@ -817,12 +903,12 @@ export function CheckoutPage() {
                       onClick={submit}
                     >
                       {mutation.isPending
-                        ? payable === 0
+                        ? payable === 0 || onDelivery
                           ? "Validation…"
                           : "Redirection vers le paiement…"
-                        : payable === 0
+                        : payable === 0 || onDelivery
                           ? "Valider ma commande"
-                          : `Payer ${formatPrice(dueNow)}`}
+                          : `Payer ${formatPrice(due.now)}`}
                     </Button>
                   </div>
                 </aside>

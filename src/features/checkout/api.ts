@@ -46,5 +46,3 @@ export async function placeOrder(payload: PlaceOrderPayload) {
 }
 
 export const PAYMENT_NUMBER = CLIENT.whatsappDisplay;
-
-export const DEPOSIT_AMOUNT = 1500;

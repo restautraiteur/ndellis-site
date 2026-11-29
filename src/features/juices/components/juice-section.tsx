@@ -27,8 +27,11 @@ type Juice = {
   variants: JuiceRow[];
 };
 
+type JuiceFilter = "tous" | "jus" | "detox";
+
 export function JuiceSection() {
   const { data, isLoading } = useQuery(juiceCatalogQuery());
+  const [filter, setFilter] = useState<JuiceFilter>("tous");
 
   const juices = useMemo(() => {
     const map = new Map<string, Juice>();
@@ -51,6 +54,15 @@ export function JuiceSection() {
       variants: juice.variants.sort((a, b) => order.indexOf(a.size) - order.indexOf(b.size)),
     }));
   }, [data]);
+
+  // Filtre Jus / Détox, proposé seulement quand les deux types existent.
+  const counts = {
+    tous: juices.length,
+    jus: juices.filter((j) => j.type === "jus").length,
+    detox: juices.filter((j) => j.type === "detox").length,
+  };
+  const showFilter = counts.jus > 0 && counts.detox > 0;
+  const shown = showFilter && filter !== "tous" ? juices.filter((j) => j.type === filter) : juices;
 
   if (!isLoading && juices.length === 0) return null;
 
@@ -86,6 +98,38 @@ export function JuiceSection() {
           (250 ml) ou en grand format (1,5 L), à ajouter à votre commande avec vos plats.
         </p>
 
+        {showFilter && (
+          <div role="radiogroup" aria-label="Type de jus" className="mt-8 flex flex-wrap gap-2.5">
+            {(
+              [
+                ["tous", "Tous", null],
+                ["jus", "Jus", GlassWater],
+                ["detox", "Détox", Leaf],
+              ] as const
+            ).map(([value, label, Icon]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={filter === value}
+                onClick={() => setFilter(value)}
+                className={cn(
+                  "inline-flex h-11 items-center gap-2 rounded-full border px-5 text-sm font-semibold transition-all",
+                  filter === value
+                    ? value === "detox"
+                      ? "border-emerald-600 bg-emerald-600 text-white shadow-md"
+                      : "border-accent bg-accent text-accent-foreground shadow-warm"
+                    : "border-border bg-card text-primary hover:border-accent hover:text-accent",
+                )}
+              >
+                {Icon && <Icon className="size-4" aria-hidden="true" />}
+                {label}
+                <span className="text-xs opacity-75">{counts[value]}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Sur mobile : défilement horizontal (on voit le jus suivant), comme les plats du menu. */}
         <div
           data-reveal-stagger
@@ -95,7 +139,7 @@ export function JuiceSection() {
             ? [0, 1, 2].map((i) => (
                 <Skeleton key={i} className="h-96 w-[78%] shrink-0 rounded-3xl sm:w-auto" />
               ))
-            : juices.map((juice) => <JuiceCard key={juice.product_id} juice={juice} />)}
+            : shown.map((juice) => <JuiceCard key={juice.product_id} juice={juice} />)}
         </div>
       </div>
     </section>

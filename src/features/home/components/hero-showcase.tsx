@@ -3,6 +3,11 @@ import { ArrowDown, MessageCircle } from "lucide-react";
 
 import heroImage from "@/assets/plats-traiteur-header.webp";
 import heroImageMobile from "@/assets/plats-traiteur-header-mobile.webp";
+import client1 from "@/assets/clients/client-1.webp";
+import client2 from "@/assets/clients/client-2.webp";
+import client3 from "@/assets/clients/client-3.webp";
+import client4 from "@/assets/clients/client-4.webp";
+import client5 from "@/assets/clients/client-5.webp";
 import { CLIENT } from "@/config/client";
 
 // Chiffres clés fournis par Ndelli's Traiteur.
@@ -14,16 +19,15 @@ const STATS = [
 
 /**
  * Pastilles de clients qui se chevauchent + nombre de clients (chiffre réel fourni par le restaurant).
- * Initiales pour l'instant : pour mettre des photos, déposer de VRAIES photos de clients, prises avec
- * leur accord, dans src/assets/clients/ et les renseigner dans `photo`. Jamais de photos de personnes
- * trouvées sur internet présentées comme des clients.
+ * PROVISOIRE (29 nov. 2026, demande de la gérante) : photos de banque d'images en attendant de vraies
+ * photos de clients prises avec leur accord. Les remplacer dans src/assets/clients/ dès que possible.
  */
 const AVATARS: { initials: string; color: string; photo?: string }[] = [
-  { initials: "A", color: "bg-[#c8643b]" },
-  { initials: "M", color: "bg-[#8a5a3c]" },
-  { initials: "F", color: "bg-[#d99a4e]" },
-  { initials: "I", color: "bg-[#6f7d4f]" },
-  { initials: "K", color: "bg-[#a8431b]" },
+  { initials: "A", color: "bg-[#c8643b]", photo: client1 },
+  { initials: "M", color: "bg-[#8a5a3c]", photo: client2 },
+  { initials: "F", color: "bg-[#d99a4e]", photo: client3 },
+  { initials: "I", color: "bg-[#6f7d4f]", photo: client4 },
+  { initials: "K", color: "bg-[#a8431b]", photo: client5 },
 ];
 
 function CustomerAvatars() {
@@ -39,6 +43,9 @@ function CustomerAvatars() {
               key={a.initials}
               src={a.photo}
               alt=""
+              width={40}
+              height={40}
+              loading="lazy"
               className="size-10 rounded-full object-cover ring-2 ring-sidebar"
             />
           ) : (

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Clock, Minus, Plus, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@ui/components/ui/badge";
-import type { MenuRow } from "@core/domain/menu/api";
+import { useServiceDay, type MenuRow } from "@core/domain/menu/api";
 import { useCart } from "@/features/cart/cart-context";
 import { formatPrice, formatTime, STATE_LABELS, todayISO } from "@core/lib/format";
 import { cn } from "@core/lib/utils";
@@ -14,7 +14,9 @@ export function ProductCard({ row }: { row: MenuRow }) {
   const available = row.state === "disponible";
   const maxQty = row.stock_left;
   const isToday = row.day_date === todayISO();
-  const addLabel = isToday ? "Ajouter au panier" : "Précommander";
+  // Prochain jour de service (ex. lundi quand on est dimanche) : commande, pas précommande.
+  const isServiceDay = row.day_date <= useServiceDay();
+  const addLabel = isServiceDay ? "Ajouter au panier" : "Précommander";
 
   const handleAdd = () => {
     add({
@@ -26,7 +28,9 @@ export function ProductCard({ row }: { row: MenuRow }) {
       day_date: row.day_date,
     });
     setBump((b) => b + 1);
-    toast.success(isToday ? `${row.name} ajouté au panier` : `${row.name} ajouté en précommande`);
+    toast.success(
+      isServiceDay ? `${row.name} ajouté au panier` : `${row.name} ajouté en précommande`,
+    );
   };
 
   const handleIncrement = () => {
@@ -63,7 +67,8 @@ export function ProductCard({ row }: { row: MenuRow }) {
         <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
           <span className="flex items-center gap-1.5 rounded-full bg-card/90 px-3 py-1 text-xs font-semibold text-primary shadow-card backdrop-blur">
             <Clock className="size-3.5" aria-hidden="true" />
-            {isToday ? "Aujourd'hui" : "Précommande"} · {formatTime(row.close_time)}
+            {isToday ? "Aujourd'hui" : isServiceDay ? "Commande" : "Précommande"} ·{" "}
+            {formatTime(row.close_time)}
           </span>
           {available ? (
             <span className="rounded-full bg-card/90 px-3 py-1 text-xs font-semibold text-primary shadow-card backdrop-blur">

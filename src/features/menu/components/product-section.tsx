@@ -3,7 +3,16 @@ import type { MenuRow } from "@core/domain/menu/api";
 import { ProductCard } from "@/features/menu/components/product-card";
 import { CarouselArrows } from "@/components/carousel-arrows";
 
-export function ProductSection({ title, rows }: { title: string; rows: MenuRow[] }) {
+export function ProductSection({
+  title,
+  rows,
+  hideTitle = false,
+}: {
+  title: string;
+  rows: MenuRow[];
+  /** Titre lu par les lecteurs d'écran seulement (le jour est déjà affiché au-dessus). */
+  hideTitle?: boolean;
+}) {
   const trackRef = useRef<HTMLDivElement>(null);
   if (rows.length === 0) return null;
 
@@ -16,9 +25,17 @@ export function ProductSection({ title, rows }: { title: string; rows: MenuRow[]
   };
 
   return (
-    <section className="mt-10">
-      <div className="mb-2 flex items-center justify-between gap-4">
-        <h3 className="font-display text-2xl font-bold text-primary">{title}</h3>
+    <section className={hideTitle ? "mt-4" : "mt-10"}>
+      <div
+        className={
+          hideTitle
+            ? "mb-2 flex items-center justify-end gap-4"
+            : "mb-2 flex items-center justify-between gap-4"
+        }
+      >
+        <h3 className={hideTitle ? "sr-only" : "font-display text-2xl font-bold text-primary"}>
+          {title}
+        </h3>
         {rows.length > 1 && (
           <CarouselArrows
             size="sm"

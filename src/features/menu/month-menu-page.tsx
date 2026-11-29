@@ -11,6 +11,8 @@ import { cn } from "@core/lib/utils";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { CartBar } from "@/features/cart/components/cart-bar";
 import { useCart } from "@/features/cart/cart-context";
+import heroFond from "@/assets/plats-traiteur-header.webp";
+import heroFondMobile from "@/assets/plats-traiteur-header-mobile.webp";
 
 const WEEKDAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 const WEEKDAYS_SHORT = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
@@ -94,8 +96,22 @@ export function MonthMenuPage() {
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader overlay />
-      <section className="bg-sidebar text-sidebar-foreground">
-        <div className="mx-auto max-w-7xl px-4 pb-24 pt-36 sm:pt-44">
+      <section className="relative overflow-hidden bg-sidebar text-sidebar-foreground">
+        {/* Même photo de plats que la page Abonnement, sous un voile brun */}
+        <img
+          src={heroFond}
+          srcSet={`${heroFondMobile} 960w, ${heroFond} 1920w`}
+          sizes="100vw"
+          alt=""
+          aria-hidden="true"
+          fetchPriority="high"
+          className="pointer-events-none absolute inset-0 size-full select-none object-cover"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-sidebar via-sidebar/90 to-sidebar/70"
+        />
+        <div className="relative mx-auto max-w-7xl px-4 pb-24 pt-36 sm:pt-44">
           <p className="hero-in text-xs font-bold uppercase tracking-widest text-accent">Menus</p>
           <h1 className="hero-in hero-d1 mt-2 font-display text-4xl font-bold sm:text-5xl">
             Les menus du mois

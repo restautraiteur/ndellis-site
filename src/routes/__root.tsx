@@ -76,6 +76,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <p className="mt-2 text-sm text-muted-foreground">
           Une erreur est survenue. Vous pouvez réessayer ou revenir à l'accueil.
         </p>
+        {/* Détail technique (aide au diagnostic sur une capture d'écran) */}
+        <p className="mt-3 break-words font-mono text-[11px] text-muted-foreground/70">
+          {(error instanceof Error ? error.message : String(error)).slice(0, 160)}
+        </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {

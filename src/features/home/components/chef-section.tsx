@@ -8,7 +8,7 @@ export function ChefSection() {
           <div className="absolute -inset-3 rounded-3xl border border-accent/30" />
           <img
             src={chefImage}
-            alt="Ndellis Signé, cheffe exécutive chez Ndelli's Traiteur"
+            alt="Ndella Sagne, cheffe exécutive chez Ndelli's Traiteur"
             width={960}
             height={1280}
             loading="lazy"
@@ -24,7 +24,7 @@ export function ChefSection() {
             data-reveal-delay="80"
             className="mt-3 font-display text-3xl font-bold leading-tight sm:text-4xl"
           >
-            Ndellis Signé,
+            Ndella Sagne,
             <span className="block italic text-accent">cheffe exécutive & styliste culinaire</span>
           </h2>
           <p

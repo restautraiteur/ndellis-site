@@ -121,7 +121,7 @@ export function CulinaryJourneySection() {
               loop
               playsInline
               preload="metadata"
-              aria-label="La cheffe Ndellis Signé en pleine préparation en cuisine"
+              aria-label="La cheffe Ndella Sagne en pleine préparation en cuisine"
               className="relative aspect-[9/16] w-full rounded-2xl object-cover shadow-warm"
             >
               {/* MP4 d'abord : lu partout, y compris sur iPhone (le WebM y est mal pris en charge). */}
@@ -131,7 +131,7 @@ export function CulinaryJourneySection() {
           ) : (
             <img
               src={cuisinePoster}
-              alt="La cheffe Ndellis Signé en pleine préparation en cuisine"
+              alt="La cheffe Ndella Sagne en pleine préparation en cuisine"
               className="relative aspect-[9/16] w-full rounded-2xl object-cover shadow-warm"
             />
           )}

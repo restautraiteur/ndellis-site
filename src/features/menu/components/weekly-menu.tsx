@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, Clock } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { Skeleton } from "@ui/components/ui/skeleton";
 import { publicMenuQuery, serviceDayOf } from "@core/domain/menu/api";
 import { formatTime, todayISO, weekdayLabel } from "@core/lib/format";
@@ -69,7 +69,10 @@ export function WeeklyMenu() {
     if (sorted.length === 0) return [];
     const first = sorted[0]!;
     const monday = addDays(first, -((new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7));
-    const week = [0, 1, 2, 3, 4].map((k) => addDays(monday, k)).filter((d) => d >= today);
+    // Deux semaines de jours ouvrés (lundi → vendredi), à faire défiler.
+    const week = [0, 1, 2, 3, 4, 7, 8, 9, 10, 11]
+      .map((k) => addDays(monday, k))
+      .filter((d) => d >= today);
     return [...new Set([...week, ...sorted])].sort();
   }, [menuDays, today]);
   const withMenu = useMemo(() => days.filter((d) => menuDays.has(d)), [days, menuDays]);
@@ -101,6 +104,26 @@ export function WeeklyMenu() {
     return () => window.clearTimeout(id);
   }, [auto, visible, withMenu, currentDay, tick]);
   const stopAuto = () => setAuto(false);
+
+  // Rangée des jours défilable : fondus et flèches selon ce qui reste à voir de chaque côté.
+  const [edges, setEdges] = useState({ left: false, right: false });
+  const updateEdges = () => {
+    const bar = scrollRef.current;
+    if (!bar) return;
+    setEdges({
+      left: bar.scrollLeft > 4,
+      right: bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 4,
+    });
+  };
+  useEffect(() => {
+    updateEdges();
+    window.addEventListener("resize", updateEdges);
+    return () => window.removeEventListener("resize", updateEdges);
+  }, [days.length]);
+  const scrollDays = (dir: -1 | 1) => {
+    stopAuto();
+    scrollRef.current?.scrollBy({ left: dir * 240, behavior: "smooth" });
+  };
 
   useEffect(() => {
     if (currentDay && scrollRef.current) {
@@ -154,14 +177,14 @@ export function WeeklyMenu() {
         ) : (
           <>
             <div className="no-print mb-8">
-              <SectionPill>{days.length > 7 ? "Menu du mois" : "Menu de la semaine"}</SectionPill>
+              <SectionPill>{menuDays.size > 7 ? "Menu du mois" : "Menu de la semaine"}</SectionPill>
               <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
                 <h2
                   data-reveal="up"
                   data-reveal-delay="80"
                   className="font-display text-4xl font-bold uppercase leading-none tracking-tight text-primary sm:text-6xl"
                 >
-                  {days.length > 7 ? "Au menu ce mois-ci" : "Au menu cette semaine"}
+                  {menuDays.size > 7 ? "Au menu ce mois-ci" : "Au menu cette semaine"}
                 </h2>
                 <Link
                   to="/menus"
@@ -171,64 +194,100 @@ export function WeeklyMenu() {
                 </Link>
               </div>
 
-              {/* jours : du lundi au vendredi */}
-              <div
-                ref={scrollRef}
-                role="tablist"
-                aria-label="Jours du menu"
-                className="-mx-4 mt-6 flex gap-2.5 overflow-x-auto scroll-smooth px-4 pb-2 pt-1 scrollbar-hide sm:mx-0 sm:px-0"
-              >
-                {days.map((day) => {
-                  const active = day === currentDay;
-                  const hasMenu = menuDays.has(day);
-                  return (
-                    <button
-                      key={day}
-                      ref={(el) => {
-                        if (el) dayRefs.current.set(day, el);
-                      }}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => {
-                        stopAuto();
-                        setActiveDay(day);
-                      }}
-                      className={cn(
-                        "relative flex w-[4.5rem] shrink-0 flex-col items-center overflow-hidden rounded-2xl border py-2.5 transition-all",
-                        active
-                          ? "border-accent bg-accent text-accent-foreground shadow-warm"
-                          : "border-border bg-card text-primary hover:border-accent hover:text-accent",
-                        !hasMenu && !active && "opacity-55",
-                      )}
-                    >
-                      <span className="text-[11px] font-bold uppercase tracking-wider">
-                        {weekdayLabel(day).slice(0, 3)}
-                      </span>
-                      <span className="font-display text-2xl font-bold leading-tight">
-                        {dayNum(day)}
-                      </span>
-                      <span className="text-[10px] font-medium opacity-80">
-                        {MONTHS[monthIdx(day)]}
-                      </span>
-                      {day === today && (
-                        <span
-                          className="absolute right-2 top-2 size-1.5 rounded-full bg-current"
-                          aria-label="Aujourd'hui"
-                        />
-                      )}
-                      {/* avance du défilement automatique */}
-                      {active && auto && visible && withMenu.length > 1 && (
-                        <span
-                          key={`${day}-${tick}`}
-                          aria-hidden="true"
-                          className="menu-auto-progress absolute inset-x-0 bottom-0 h-1 origin-left bg-accent-foreground/70"
-                          style={{ animationDuration: `${AUTO_MS}ms` }}
-                        />
-                      )}
-                    </button>
-                  );
-                })}
+              {/* jours : du lundi au vendredi, à faire défiler */}
+              <div className="relative -mx-4 mt-6 sm:mx-0">
+                {edges.left && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-background to-transparent"
+                  />
+                )}
+                {edges.right && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 right-0 z-10 w-14 bg-gradient-to-l from-background to-transparent"
+                  />
+                )}
+                {edges.left && (
+                  <button
+                    type="button"
+                    aria-label="Jours précédents"
+                    onClick={() => scrollDays(-1)}
+                    className="absolute left-1 top-1/2 z-20 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card text-primary shadow-md sm:flex"
+                  >
+                    <ChevronLeft className="size-4" />
+                  </button>
+                )}
+                {edges.right && (
+                  <button
+                    type="button"
+                    aria-label="Jours suivants"
+                    onClick={() => scrollDays(1)}
+                    className="absolute right-1 top-1/2 z-20 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card text-primary shadow-md sm:flex"
+                  >
+                    <ChevronRight className="size-4" />
+                  </button>
+                )}
+                <div
+                  ref={scrollRef}
+                  role="tablist"
+                  aria-label="Jours du menu"
+                  onScroll={updateEdges}
+                  onTouchStart={stopAuto}
+                  className="flex snap-x snap-mandatory scroll-px-4 gap-2.5 overflow-x-auto scroll-smooth px-4 pb-2 pt-1 scrollbar-hide [-webkit-overflow-scrolling:touch]"
+                >
+                  {days.map((day) => {
+                    const active = day === currentDay;
+                    const hasMenu = menuDays.has(day);
+                    return (
+                      <button
+                        key={day}
+                        ref={(el) => {
+                          if (el) dayRefs.current.set(day, el);
+                        }}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => {
+                          stopAuto();
+                          setActiveDay(day);
+                        }}
+                        className={cn(
+                          "relative flex w-[4.5rem] shrink-0 snap-start flex-col items-center overflow-hidden rounded-2xl border py-2.5 transition-all",
+                          active
+                            ? "border-accent bg-accent text-accent-foreground shadow-warm"
+                            : "border-border bg-card text-primary hover:border-accent hover:text-accent",
+                          !hasMenu && !active && "opacity-55",
+                        )}
+                      >
+                        <span className="text-[11px] font-bold uppercase tracking-wider">
+                          {weekdayLabel(day).slice(0, 3)}
+                        </span>
+                        <span className="font-display text-2xl font-bold leading-tight">
+                          {dayNum(day)}
+                        </span>
+                        <span className="text-[10px] font-medium opacity-80">
+                          {MONTHS[monthIdx(day)]}
+                        </span>
+                        {day === today && (
+                          <span
+                            className="absolute right-2 top-2 size-1.5 rounded-full bg-current"
+                            aria-label="Aujourd'hui"
+                          />
+                        )}
+                        {/* avance du défilement automatique */}
+                        {active && auto && visible && withMenu.length > 1 && (
+                          <span
+                            key={`${day}-${tick}`}
+                            aria-hidden="true"
+                            className="menu-auto-progress absolute inset-x-0 bottom-0 h-1 origin-left bg-accent-foreground/70"
+                            style={{ animationDuration: `${AUTO_MS}ms` }}
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 

@@ -35,7 +35,7 @@ Le client vérifie son panier, donne ses coordonnées de livraison et paie.
 - Panier sans plat : le client choisit le jour de livraison des jus, d'aujourd'hui à J+7 (« Aujourd'hui », « Demain », « Mar 1 »…).
 - Un jour suivant = **précommande**, payée **en entier** en ligne à la commande (pas d'acompte partiel, pas de paiement à la livraison).
 - Avec des plats dans le panier, rien ne change : les jus sont livrés avec le premier jour du menu.
-- Base : `place_order` lit `p_customer.juice_date` (migration `20261129100000_jus_seuls_date_livraison.sql`) ; tests J4 à J8.
+- Base : `place_order` lit `p_customer.juice_date` (migration `20261129100000_paiement_en_ligne_et_jus_date.sql`) ; tests J4 à J8.
 - Une précommande réglée en entier passe en « Payé » (et non « Acompte payé ») au retour du paiement.
 - Back-office › Commandes : filtre « À venir (précommandes) », combinable avec les statuts.
 
@@ -47,3 +47,13 @@ Le client vérifie son panier, donne ses coordonnées de livraison et paie.
 - Les frais de livraison restent payés au livreur.
 - Base : `place_order` refuse `payment_method = 'livraison'` (migration `20261129100000_paiement_en_ligne_et_jus_date.sql`).
 - Back-office › Commandes : filtre « Précommandes » et filtre « À venir (précommandes) ».
+
+## Heure limite (16 h)
+
+- Tous les jours, les commandes **du jour** (plats et jus) ferment à **16 h**, heure de Dakar. Réglable jour par
+  jour dans « Semaines et menus » (heure limite).
+- Les **précommandes** des jours suivants restent ouvertes. Pour un plat, l'heure limite s'applique le jour du
+  plat ; des jus seuls commandés après 16 h partent au plus tôt le lendemain.
+- Contrôle dans `place_order` (migration `20261130160000_fermeture_16h.sql`) ; affichage : `closedTodayAt`.
+- À 16 h, la journée disparaît du menu et la suivante s'affiche (précommande, acompte 1 500 F par plat, jusqu'à
+  minuit). Sans menu suivant, la journée reste visible avec « Commandes fermées ».

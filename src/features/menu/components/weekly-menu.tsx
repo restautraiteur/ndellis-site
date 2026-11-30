@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { Skeleton } from "@ui/components/ui/skeleton";
-import { publicMenuQuery, serviceDayOf } from "@core/domain/menu/api";
+import { closedTodayAt, publicMenuQuery, serviceDayOf } from "@core/domain/menu/api";
 import { formatTime, todayISO, weekdayLabel } from "@core/lib/format";
 import { cn } from "@core/lib/utils";
 import { ProductSection } from "@/features/menu/components/product-section";
@@ -57,9 +57,16 @@ export function WeeklyMenu() {
   const sectionRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const dayRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
-  const rows = useMemo(() => data ?? [], [data]);
+  const allRows = useMemo(() => data ?? [], [data]);
   const today = todayISO();
-  const serviceDay = serviceDayOf(rows, today);
+  const serviceDay = serviceDayOf(allRows, today);
+  const closedAt = closedTodayAt(allRows, today);
+  // Après l'heure limite, le menu du jour laisse la place au suivant (gardé s'il n'y en a pas encore).
+  const hideToday = closedAt !== null && allRows.some((r) => r.day_date > today && r.day_open);
+  const rows = useMemo(
+    () => (hideToday ? allRows.filter((r) => r.day_date > today) : allRows),
+    [allRows, hideToday, today],
+  );
 
   // Jours affichés : du lundi au vendredi de la semaine du premier menu publié (jours sans menu compris),
   // plus les autres jours qui ont un menu.
@@ -72,9 +79,9 @@ export function WeeklyMenu() {
     // Deux semaines de jours ouvrés (lundi → vendredi), à faire défiler.
     const week = [0, 1, 2, 3, 4, 7, 8, 9, 10, 11]
       .map((k) => addDays(monday, k))
-      .filter((d) => d >= today);
+      .filter((d) => (hideToday ? d > today : d >= today));
     return [...new Set([...week, ...sorted])].sort();
-  }, [menuDays, today]);
+  }, [menuDays, today, hideToday]);
   const withMenu = useMemo(() => days.filter((d) => menuDays.has(d)), [days, menuDays]);
   const currentDay =
     activeDay && days.includes(activeDay) ? activeDay : (withMenu[0] ?? days[0] ?? null);
@@ -317,8 +324,10 @@ export function WeeklyMenu() {
                   </div>
                   {closeTime && plats.length > 0 && (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3.5 py-1.5 text-xs font-semibold text-secondary-foreground">
-                      <Clock className="size-3.5" aria-hidden="true" /> Commandes jusqu'à{" "}
-                      {formatTime(closeTime)}
+                      <Clock className="size-3.5" aria-hidden="true" />
+                      {closedAt && currentDay === today
+                        ? `Commandes fermées depuis ${formatTime(closedAt)}`
+                        : `Commandes jusqu'à ${formatTime(closeTime)}`}
                     </span>
                   )}
                 </div>

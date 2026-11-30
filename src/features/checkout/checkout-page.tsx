@@ -27,7 +27,7 @@ import decoAil from "@/assets/deco-ail.webp";
 import decoPoivre from "@/assets/deco-poivre.webp";
 import { Decoration } from "@/components/decoration";
 import { isCancelledError } from "@core/lib/db";
-import { publicMenuQuery, serviceDayOf } from "@core/domain/menu/api";
+import { publicMenuQuery, closedTodayAt, serviceDayOf } from "@core/domain/menu/api";
 import { juiceCatalogQuery } from "@core/domain/juices/api";
 import { startPayment } from "@/features/payment/paydunya.functions";
 import { isCheckoutUrl } from "@/features/payment/checkout-url";
@@ -39,7 +39,7 @@ import {
   estimateDelivery,
 } from "@/features/delivery-zones/api";
 import { CLIENT } from "@/config/client";
-import { formatDay, formatPrice, todayISO, weekdayLabel } from "@core/lib/format";
+import { formatDay, formatPrice, formatTime, todayISO, weekdayLabel } from "@core/lib/format";
 import { cn } from "@core/lib/utils";
 
 const customerSchema = z.object({
@@ -100,15 +100,25 @@ export function CheckoutPage() {
   // Jus commandés seuls : le client choisit le jour de livraison (aujourd'hui à J+7).
   // Avec des plats, les jus sont livrés avec le premier jour du menu.
   const juiceOnly = items.length > 0 && items.every((item) => item.source === "jus");
+  // Après l'heure limite (16 h) : plus de jus pour aujourd'hui, le prochain jour ouvert est proposé.
+  const closedAt = closedTodayAt(menu ?? [], today);
+  const tomorrow = addDaysISO(today, 1);
+  const firstJuiceDay = closedAt ? tomorrow : serviceDay;
+  const defaultJuiceDay = closedAt ? serviceDayOf(menu ?? [], tomorrow) : serviceDay;
   const [juiceDate, setJuiceDate] = useState(today);
   const juiceDays = useMemo(
     () =>
       Array.from({ length: JUICE_DAYS_AHEAD + 1 }, (_, k) => addDaysISO(today, k)).filter(
-        (d) => d >= serviceDay,
+        (d) => d >= firstJuiceDay,
       ),
-    [today, serviceDay],
+    [today, firstJuiceDay],
   );
-  const juiceDay = juiceOnly && juiceDays.includes(juiceDate) ? juiceDate : serviceDay;
+  const juiceDay =
+    juiceOnly && juiceDays.includes(juiceDate)
+      ? juiceDate
+      : juiceDays.includes(defaultJuiceDay)
+        ? defaultJuiceDay
+        : firstJuiceDay;
   const isPreorder = useMemo(
     () =>
       (juiceOnly && juiceDay > serviceDay) ||
@@ -514,6 +524,11 @@ export function CheckoutPage() {
                             </button>
                           ))}
                         </div>
+                        {closedAt && (
+                          <p className="mt-2 text-xs font-medium text-foreground">
+                            Les commandes du jour sont fermées depuis {formatTime(closedAt)}.
+                          </p>
+                        )}
                         {juiceDay > serviceDay && (
                           <p className="mt-2 text-xs text-muted-foreground">
                             Précommande livrée le {formatDay(juiceDay).toLowerCase()}, payée en

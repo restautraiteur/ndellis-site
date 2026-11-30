@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { db, run, runAll } from "@core/lib/db";
-import { todayISO } from "@core/lib/format";
+import { nowTime, todayISO } from "@core/lib/format";
 
 export type ProductState = "disponible" | "epuise" | "ferme" | "desactive" | "jour_ferme";
 
@@ -59,6 +59,21 @@ export function serviceDayOf(rows: MenuRow[], today: string) {
     .map((r) => r.day_date)
     .sort();
   return open[0] ?? today;
+}
+
+/** Heure limite utilisée si la journée n'a pas la sienne (même valeur que dans la base). */
+const DEFAULT_CLOSE_TIME = "16:00:00";
+
+/** Heure limite du jour si elle est dépassée (plus de commande pour aujourd'hui), sinon null. */
+export function closedTodayAt(rows: MenuRow[], today: string): string | null {
+  if (serviceDayOf(rows, today) !== today) return null;
+  const close =
+    rows
+      .filter((r) => r.day_date === today && r.day_open)
+      .map((r) => r.close_time)
+      .sort()
+      .pop() ?? DEFAULT_CLOSE_TIME;
+  return nowTime() >= close ? close : null;
 }
 
 export function useServiceDay() {

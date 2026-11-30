@@ -54,6 +54,17 @@ export function formatTime(time: string | null | undefined) {
   return `${h}h${m}`;
 }
 
+/** Heure de Dakar, « HH:MM:SS ». */
+export function nowTime() {
+  return new Intl.DateTimeFormat("fr-FR", {
+    timeZone: "Africa/Dakar",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date());
+}
+
 export function todayISO() {
   return new Intl.DateTimeFormat("fr-CA", {
     timeZone: "Africa/Dakar",

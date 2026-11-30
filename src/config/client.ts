@@ -27,6 +27,11 @@ export const CLIENT = {
    * sa zone au panier et voit les frais, payés au livreur à la réception (hors paiement en ligne).
    */
   deliveryZones: true,
+  /**
+   * Livraison en entreprise (réglée par le gérant, page « Livraison » du back-office) : le client choisit
+   * le logo de sa société au lieu de taper son adresse. Il paie sa commande normalement.
+   */
+  deliveryCompanies: true,
 } as const;
 
 /** Lien WhatsApp du restaurant. */

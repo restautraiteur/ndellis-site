@@ -1,7 +1,7 @@
 import { useNavigate, Link } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { KeyRound, Minus, Plus, Trash2, Truck } from "lucide-react";
+import { Building2, Home, KeyRound, MapPin, Minus, Plus, Trash2, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
@@ -20,6 +20,7 @@ import {
 import { useServerFn } from "@tanstack/react-start";
 import { DEPOSIT_AMOUNT, placeOrder } from "@/features/checkout/api";
 import { JuiceSuggestions } from "@/features/checkout/juice-suggestions";
+import { CompanyPicker } from "@/features/checkout/company-picker";
 import { PartnerOrderPanel } from "@/features/checkout/partner-order-panel";
 import fondCommande from "@/assets/fond-composer-abonnement.jpg";
 import decoAil from "@/assets/deco-ail.webp";
@@ -32,7 +33,11 @@ import { startPayment } from "@/features/payment/paydunya.functions";
 import { isCheckoutUrl } from "@/features/payment/checkout-url";
 import { useCart, type CartItem } from "@/features/cart/cart-context";
 import { checkSubscription, type SubscriptionCheck } from "@/features/subscriptions/api";
-import { deliveryZonesQuery, estimateDelivery } from "@/features/delivery-zones/api";
+import {
+  deliveryCompaniesQuery,
+  deliveryZonesQuery,
+  estimateDelivery,
+} from "@/features/delivery-zones/api";
 import { CLIENT } from "@/config/client";
 import { formatDay, formatPrice, todayISO, weekdayLabel } from "@core/lib/format";
 import { cn } from "@core/lib/utils";
@@ -202,12 +207,27 @@ export function CheckoutPage() {
   });
   const [zoneId, setZoneId] = useState("");
   const zone = zones.find((z) => z.id === zoneId) ?? null;
+  // Livraison en entreprise : le logo choisi remplace l'adresse et la zone (frais propres à l'entreprise).
+  const { data: companies = [] } = useQuery({
+    ...deliveryCompaniesQuery(),
+    enabled: CLIENT.deliveryCompanies,
+  });
+  const [wantsCompany, setWantsCompany] = useState(false);
+  const [companyId, setCompanyId] = useState("");
+  const companyMode = wantsCompany && companies.length > 0;
+  const company = companyMode ? (companies.find((c) => c.id === companyId) ?? null) : null;
+  // Destination : l'entreprise choisie, sinon la zone.
+  const place = companyMode ? company : zone;
+  // Coordonnées envoyées (et affichées à la confirmation) : adresse de l'entreprise si elle est choisie.
+  const customer = company
+    ? { ...form, address: `${company.name} — ${company.address}`, landmark: "" }
+    : form;
   const delivery = useMemo(() => {
-    if (!zone) return null;
+    if (!place) return null;
     const menuDays = items.filter((i) => i.source !== "jus" && i.day_date).map((i) => i.day_date!);
     const free = subCheck?.ok && subCheck.delivery_included ? coveredDays : [];
-    return { zone: zone.name, fee: zone.fee, ...estimateDelivery(zone.fee, menuDays, free) };
-  }, [zone, items, subCheck, coveredDays]);
+    return { zone: place.name, fee: place.fee, ...estimateDelivery(place.fee, menuDays, free) };
+  }, [place, items, subCheck, coveredDays]);
 
   // Plats regroupés par jour du menu, puis les jus du catalogue (clé `null`) en dernier.
   const grouped = useMemo(() => {
@@ -278,7 +298,7 @@ export function CheckoutPage() {
             reference: result.reference,
             total: result.total,
             pay_on_delivery: true,
-            customer: form,
+            customer,
             items: items.map((i) => ({ ...i })),
             subscription: result.subscription,
             delivery: result.delivery_zone
@@ -296,7 +316,7 @@ export function CheckoutPage() {
           JSON.stringify({
             reference: result.reference,
             total: 0,
-            customer: form,
+            customer,
             items: items.map((i) => ({ ...i })),
             subscription: result.subscription,
             delivery: result.delivery_zone
@@ -329,7 +349,7 @@ export function CheckoutPage() {
         order_type:
           result?.order_type ?? pending?.order_type ?? (isPreorder ? "precommande" : "immediate"),
         deposit_required: result?.deposit_required ?? pending?.deposit_required ?? deposit,
-        customer: form,
+        customer,
         items: items.map((i) => ({ ...i })),
         subscription: result?.subscription ?? null,
         delivery: result?.delivery_zone
@@ -353,7 +373,12 @@ export function CheckoutPage() {
   });
 
   function submit() {
-    const parsed = customerSchema.safeParse(form);
+    if (companyMode && !company) {
+      setErrors({ delivery_company: "Choisissez votre entreprise" });
+      toast.error("Choisissez votre entreprise.");
+      return;
+    }
+    const parsed = customerSchema.safeParse(customer);
     if (!parsed.success) {
       const fieldErrors: Record<string, string> = {};
       parsed.error.issues.forEach((issue) => {
@@ -363,7 +388,7 @@ export function CheckoutPage() {
       toast.error("Veuillez compléter vos informations de livraison.");
       return;
     }
-    if (CLIENT.deliveryZones && zones.length > 0 && !zone) {
+    if (!companyMode && CLIENT.deliveryZones && zones.length > 0 && !zone) {
       setErrors({ delivery_zone: "Choisissez votre zone de livraison" });
       toast.error("Choisissez votre zone de livraison.");
       return;
@@ -386,7 +411,11 @@ export function CheckoutPage() {
         ...parsed.data,
         ...(subCheck?.ok && coveredDays.length > 0 ? { subscription_pin: subPin } : {}),
         ...(onDelivery ? { payment_method: "livraison" } : {}),
-        ...(zone ? { delivery_zone_id: zone.id } : {}),
+        ...(company
+          ? { delivery_company_id: company.id }
+          : zone
+            ? { delivery_zone_id: zone.id }
+            : {}),
         ...(juiceOnly ? { juice_date: juiceDay } : {}),
       },
       items: items.map((i) =>
@@ -613,6 +642,58 @@ export function CheckoutPage() {
                       <h2 className="font-display text-lg font-bold text-primary">
                         Informations de livraison
                       </h2>
+                      {companies.length > 0 && (
+                        <div
+                          role="radiogroup"
+                          aria-label="Lieu de livraison"
+                          className="grid grid-cols-2 gap-3"
+                        >
+                          {(
+                            [
+                              [false, "À mon adresse", Home],
+                              [true, "Dans mon entreprise", Building2],
+                            ] as const
+                          ).map(([value, title, Icon]) => (
+                            <button
+                              key={title}
+                              type="button"
+                              role="radio"
+                              aria-checked={companyMode === value}
+                              onClick={() => {
+                                setWantsCompany(value);
+                                setErrors({});
+                              }}
+                              className={cn(
+                                "flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-semibold transition-colors",
+                                companyMode === value
+                                  ? "border-primary bg-primary/5 text-primary ring-1 ring-primary"
+                                  : "border-border hover:border-primary/50",
+                              )}
+                            >
+                              <Icon className="size-4 shrink-0" /> {title}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {companyMode && (
+                        <CompanyPicker
+                          companies={companies}
+                          value={companyId}
+                          onChange={(id) => {
+                            setCompanyId(id);
+                            setErrors({});
+                          }}
+                          error={errors["delivery_company"]}
+                        />
+                      )}
+                      {company && (
+                        <p className="flex items-start gap-2 rounded-lg bg-secondary p-3 text-sm text-secondary-foreground">
+                          <MapPin className="mt-0.5 size-4 shrink-0" />
+                          <span>
+                            Livré chez <b>{company.name}</b>, {company.address}
+                          </span>
+                        </p>
+                      )}
                       <div className="grid gap-4 sm:grid-cols-2">
                         <Field
                           id="last_name"
@@ -635,58 +716,69 @@ export function CheckoutPage() {
                           error={errors["phone"]}
                           onChange={(v) => setForm({ ...form, phone: v })}
                         />
-                        <Field
-                          id="address"
-                          label="Adresse de livraison *"
-                          value={form.address}
-                          error={errors["address"]}
-                          onChange={(v) => setForm({ ...form, address: v })}
-                        />
-                        {CLIENT.deliveryZones && zones.length > 0 && (
-                          <div className="space-y-2">
-                            <Label htmlFor="delivery_zone">Zone de livraison *</Label>
-                            <Select value={zoneId} onValueChange={setZoneId}>
-                              <SelectTrigger id="delivery_zone">
-                                <SelectValue placeholder="Choisissez votre quartier" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {zones.map((z) => (
-                                  <SelectItem key={z.id} value={z.id}>
-                                    {z.name} · {formatPrice(z.fee)}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            {errors["delivery_zone"] ? (
-                              <p className="text-xs text-destructive">{errors["delivery_zone"]}</p>
-                            ) : (
-                              <p className="text-xs text-muted-foreground">
-                                Frais payés au livreur à la réception. Votre quartier n'y est pas ?{" "}
-                                <a
-                                  href={`https://wa.me/${CLIENT.whatsapp}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="underline"
-                                >
-                                  Écrivez-nous
-                                </a>
-                                .
-                              </p>
+                        {!companyMode && (
+                          <>
+                            <Field
+                              id="address"
+                              label="Adresse de livraison *"
+                              value={form.address}
+                              error={errors["address"]}
+                              onChange={(v) => setForm({ ...form, address: v })}
+                            />
+                            {CLIENT.deliveryZones && zones.length > 0 && (
+                              <div className="space-y-2">
+                                <Label htmlFor="delivery_zone">Zone de livraison *</Label>
+                                <Select value={zoneId} onValueChange={setZoneId}>
+                                  <SelectTrigger id="delivery_zone">
+                                    <SelectValue placeholder="Choisissez votre quartier" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {zones.map((z) => (
+                                      <SelectItem key={z.id} value={z.id}>
+                                        {z.name} · {formatPrice(z.fee)}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                {errors["delivery_zone"] ? (
+                                  <p className="text-xs text-destructive">
+                                    {errors["delivery_zone"]}
+                                  </p>
+                                ) : (
+                                  <p className="text-xs text-muted-foreground">
+                                    Frais payés au livreur à la réception. Votre quartier n'y est
+                                    pas ?{" "}
+                                    <a
+                                      href={`https://wa.me/${CLIENT.whatsapp}`}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="underline"
+                                    >
+                                      Écrivez-nous
+                                    </a>
+                                    .
+                                  </p>
+                                )}
+                              </div>
                             )}
-                          </div>
+                          </>
                         )}
                         <Field
                           id="address_extra"
-                          label="Complément d'adresse"
+                          label={
+                            companyMode ? "Étage ou service (facultatif)" : "Complément d'adresse"
+                          }
                           value={form.address_extra}
                           onChange={(v) => setForm({ ...form, address_extra: v })}
                         />
-                        <Field
-                          id="landmark"
-                          label="Point de repère"
-                          value={form.landmark}
-                          onChange={(v) => setForm({ ...form, landmark: v })}
-                        />
+                        {!companyMode && (
+                          <Field
+                            id="landmark"
+                            label="Point de repère"
+                            value={form.landmark}
+                            onChange={(v) => setForm({ ...form, landmark: v })}
+                          />
+                        )}
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="instructions">Instructions de livraison</Label>

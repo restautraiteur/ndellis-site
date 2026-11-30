@@ -16,6 +16,8 @@ export type PlaceOrderPayload = {
     subscription_pin?: string | undefined;
     /** Zone de livraison choisie (frais payés au livreur, hors paiement en ligne). */
     delivery_zone_id?: string | undefined;
+    /** Livraison en entreprise : adresse et frais pris dans la base. */
+    delivery_company_id?: string | undefined;
     /** Jus commandés seuls : jour de livraison choisi (aujourd'hui à J+7). */
     juice_date?: string | undefined;
   };

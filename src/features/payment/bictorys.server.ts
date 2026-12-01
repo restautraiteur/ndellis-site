@@ -46,6 +46,19 @@ function internationalPhone(phone: string | null | undefined) {
   return digits.length === 9 ? `+221${digits}` : `+${digits}`;
 }
 
+/**
+ * Référence affichée chez Bictorys, en caractères simples : la doc prévoit une erreur « Invalid
+ * paymentReference format » sans donner le format, et seules les commandes sans accent étaient passées.
+ */
+export function plainReference(text: string) {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z0-9 _-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export async function createCharge(input: {
   amount: number;
   description: string;
@@ -64,43 +77,60 @@ export async function createCharge(input: {
       `Le paiement est momentanément indisponible. Contactez-nous pour finaliser votre commande. (code B1 · ${seen || "aucune variable Bictorys"})`,
     );
   }
-  const res = await fetch(`${base()}/charges`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-API-Key": apiKey() },
-    body: JSON.stringify({
-      amount: input.amount,
-      currency: "XOF",
-      country: "SN",
-      paymentReference: input.description,
-      merchantReference: referenceOf(input.target),
-      successRedirectUrl: input.successUrl,
-      errorRedirectUrl: input.errorUrl,
-      customerObject: {
+  const post = (details: Record<string, unknown>) =>
+    fetch(`${base()}/charges`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-API-Key": apiKey() },
+      body: JSON.stringify({
+        amount: input.amount,
+        currency: "XOF",
         country: "SN",
-        name: input.customer?.name?.trim() || undefined,
-        phone: internationalPhone(input.customer?.phone),
-      },
-    }),
+        merchantReference: referenceOf(input.target),
+        successRedirectUrl: input.successUrl,
+        errorRedirectUrl: input.errorUrl,
+        ...details,
+      }),
+    });
+  const read = async (r: Response) =>
+    (await r.json().catch(() => null)) as {
+      link?: string;
+      redirectUrl?: string;
+      title?: string;
+      details?: string;
+    } | null;
+
+  let res = await post({
+    paymentReference: plainReference(input.description),
+    customerObject: {
+      country: "SN",
+      name: input.customer?.name?.trim() || undefined,
+      phone: internationalPhone(input.customer?.phone),
+    },
   });
-  const json = (await res.json().catch(() => null)) as {
-    link?: string;
-    redirectUrl?: string;
-    title?: string;
-    details?: string;
-  } | null;
+  let json = await read(res);
+  if (res.status === 400) {
+    // Demande refusée (aucun paiement créé) : souvent une référence ou un numéro que Bictorys juge mal
+    // écrit. Nouvel essai avec l'essentiel seulement ; `merchantReference` suffit à retrouver la commande.
+    console.error("Bictorys charge refused, retrying without optional details", {
+      title: json?.title,
+      details: String(json?.details ?? "").slice(0, 250),
+    });
+    res = await post({});
+    json = await read(res);
+  }
   // 202 : page de paiement Bictorys (`link`) ; certaines réponses donnent `redirectUrl`.
   const url = isCheckoutUrl(json?.link) ? json!.link : json?.redirectUrl;
   if (!res.ok || !isCheckoutUrl(url)) {
     console.error("Bictorys charge rejected", {
       status: res.status,
       title: json?.title,
-      details: json?.details?.slice(0, 250),
+      details: String(json?.details ?? "").slice(0, 250),
     });
     // Clé refusée (mauvaise clé, ou clé réelle en mode test et inversement) : on le dit, sans l'afficher.
     throw new Error(
       res.status === 401 || res.status === 403
         ? `Le paiement n'a pas pu démarrer : configuration Bictorys incorrecte (${res.status}, mode ${isTestMode() ? "test" : "réel"}). Votre panier est conservé.`
-        : `Le paiement n'a pas pu démarrer (Bictorys ${res.status}). Votre panier est conservé ; réessayez ou contactez-nous.`,
+        : `Le paiement n'a pas pu démarrer (Bictorys ${res.status}${json?.title ? ` · ${String(json.title).slice(0, 80)}` : ""}). Votre panier est conservé ; réessayez ou contactez-nous.`,
     );
   }
   return { url };

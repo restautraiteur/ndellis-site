@@ -43,6 +43,10 @@ pour les clients installés avant). Les pages du site sont les mêmes ; le texte
    passe à `paye` et la base confirme l'abonnement.
 4. `checkPayment` reconnaît une référence Bictorys et attend jusqu'à ~6 s la confirmation du webhook.
 
+**Erreur 400 (1er décembre 2026)** : aucune précommande ne pouvait être payée, Bictorys refusait la demande. La
+référence est maintenant en caractères simples (« Acompte CMD-… ») et, en cas de 400, la demande est refaite
+sans la référence affichée ni le client. Le motif de Bictorys est ajouté au message d'erreur.
+
 **Configuration par client (Vercel, projet du site)**
 ```
 PAYMENT_PROVIDER=bictorys

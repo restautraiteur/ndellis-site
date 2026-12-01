@@ -8,10 +8,11 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Analytics } from "@vercel/analytics/react";
 
 import appCss from "../styles.css?url";
+import { isLoadError, nextReloadDelay, SAFE_STORAGE_SCRIPT } from "@core/lib/page-recovery";
 import { reportLovableError } from "@core/lib/lovable-error-reporting";
 import { CartProvider } from "@/features/cart/cart-context";
 import { Toaster } from "@ui/components/ui/sonner";
@@ -40,41 +41,41 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: ErrorComponentProps) {
+function ErrorComponent({ error }: ErrorComponentProps) {
   console.error(error);
-  const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
-  // Après une nouvelle mise en ligne, l'onglet resté ouvert cherche des fichiers de l'ancienne version
-  // qui n'existent plus : on recharge une fois la page pour prendre la version mise à jour.
+  // Fichier de page introuvable (onglet ouvert pendant une mise en ligne) ou connexion coupée : seule une
+  // vraie relance de la page peut réussir. On la relance seul, quelques fois, sans jamais boucler.
+  const loading = isLoadError(error);
+  const [retrying, setRetrying] = useState(false);
   useEffect(() => {
-    const message = error instanceof Error ? error.message : String(error);
-    if (
-      !/dynamically imported module|Importing a module script failed|Failed to fetch|ChunkLoadError|Unable to preload/i.test(
-        message,
-      )
-    )
-      return;
-    try {
-      // Une seule fois par minute, pour ne jamais boucler si l'erreur persiste.
-      const last = Number(sessionStorage.getItem("reloaded-after-deploy") ?? 0);
-      if (Date.now() - last < 60_000) return;
-      sessionStorage.setItem("reloaded-after-deploy", String(Date.now()));
-    } catch {
-      /* stockage indisponible : on recharge quand même une fois */
+    if (!loading) return;
+    const delay = nextReloadDelay();
+    const reload = () => window.location.reload();
+    window.addEventListener("online", reload);
+    let timer = 0;
+    if (delay !== null && navigator.onLine !== false) {
+      setRetrying(true);
+      timer = window.setTimeout(reload, delay);
     }
-    window.location.reload();
-  }, [error]);
+    return () => {
+      window.removeEventListener("online", reload);
+      window.clearTimeout(timer);
+    };
+  }, [loading]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          Cette page n'a pas pu se charger
+          {retrying ? "Un instant, la page se recharge…" : "Cette page n'a pas pu se charger"}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Une erreur est survenue. Vous pouvez réessayer ou revenir à l'accueil.
+          {loading
+            ? "La connexion a été interrompue ou le site vient d'être mis à jour."
+            : "Une erreur est survenue. Vous pouvez réessayer ou revenir à l'accueil."}
         </p>
         {/* Détail technique (aide au diagnostic sur une capture d'écran) */}
         <p className="mt-3 break-words font-mono text-[11px] text-muted-foreground/70">
@@ -82,10 +83,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
+            onClick={() => window.location.reload()}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Réessayer
@@ -134,6 +132,7 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="fr">
       <head>
+        <script dangerouslySetInnerHTML={{ __html: SAFE_STORAGE_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
@@ -158,6 +157,16 @@ function RootComponent() {
     });
     return () => data.subscription.unsubscribe();
   }, [router, queryClient]);
+
+  // Les autres pages sont téléchargées d'avance : elles s'ouvrent même si la connexion faiblit ensuite
+  // ou si le site est mis à jour pendant la visite.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      for (const to of ["/abonnement", "/commande", "/menus", "/"] as const)
+        router.preloadRoute({ to }).catch(() => {});
+    }, 2_500);
+    return () => window.clearTimeout(timer);
+  }, [router]);
 
   return (
     <QueryClientProvider client={queryClient}>

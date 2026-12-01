@@ -31,6 +31,14 @@ import { publicMenuQuery, closedTodayAt, serviceDayOf } from "@core/domain/menu/
 import { juiceCatalogQuery } from "@core/domain/juices/api";
 import { startPayment } from "@/features/payment/paydunya.functions";
 import { isCheckoutUrl } from "@/features/payment/checkout-url";
+import { AwaitingPaymentBanner } from "./awaiting-payment-banner";
+import {
+  cartKey,
+  readAwaiting,
+  readCheckout,
+  saveAwaiting,
+  saveCheckout,
+} from "./awaiting-payment";
 import { useCart, type CartItem } from "@/features/cart/cart-context";
 import { checkSubscription, type SubscriptionCheck } from "@/features/subscriptions/api";
 import {
@@ -225,6 +233,16 @@ export function CheckoutPage() {
   const [wantsCompany, setWantsCompany] = useState(false);
   const [companyId, setCompanyId] = useState("");
   const companyMode = wantsCompany && companies.length > 0;
+  // Retour de la page de paiement : les coordonnées déjà saisies sont remises.
+  useEffect(() => {
+    const saved = readCheckout();
+    if (!saved) return;
+    setForm((f) => ({ ...f, ...saved.form }));
+    setZoneId(saved.zoneId);
+    setWantsCompany(saved.wantsCompany);
+    setCompanyId(saved.companyId);
+    setJuiceDate(saved.juiceDate);
+  }, []);
   const company = companyMode ? (companies.find((c) => c.id === companyId) ?? null) : null;
   // Destination : l'entreprise choisie, sinon la zone.
   const place = companyMode ? company : zone;
@@ -251,6 +269,8 @@ export function CheckoutPage() {
   // Produits qu'on ne peut plus commander, avec la raison (jour clos, retiré du menu, stock).
   const unavailable = useMemo(() => {
     const out: { item: CartItem; reason: string }[] = [];
+    // Ces produits sont déjà réservés par la commande en attente de paiement de ce client.
+    if (readAwaiting()?.cart === cartKey(items)) return out;
     for (const item of items) {
       if (item.source === "jus") {
         if (!juices) continue;
@@ -369,7 +389,18 @@ export function CheckoutPage() {
             : null,
       };
       window.sessionStorage.setItem("traiteur.last_order", JSON.stringify(payload2));
-      clear();
+      // Le panier n'est vidé qu'une fois le paiement reçu : un retour en arrière ne fait rien perdre.
+      const payNow =
+        payload2.order_type === "precommande" ? payload2.deposit_required : payload2.total;
+      saveAwaiting({
+        orderId,
+        reference: payload2.reference ?? "",
+        now: payNow,
+        later: Math.max(payload2.total - payNow, 0),
+        cart: cartKey(items),
+        at: Date.now(),
+      });
+      saveCheckout({ form, zoneId, wantsCompany, companyId, juiceDate });
       return url;
     },
     onSuccess: (url) => {
@@ -477,6 +508,7 @@ export function CheckoutPage() {
           rotate="-10deg"
         />
         <main className="relative mx-auto max-w-6xl px-4 pb-16">
+          <AwaitingPaymentBanner />
           {items.length === 0 ? (
             <div className="surface-card p-10 text-center">
               <p className="text-muted-foreground">Votre panier est vide.</p>
@@ -993,8 +1025,8 @@ export function CheckoutPage() {
                               </li>
                             )}
                             {due.later > 0 && (
-                              <li className="flex justify-between gap-3 border-t border-border pt-1 font-semibold text-foreground">
-                                <span>Reste à payer à la livraison</span>
+                              <li className="flex justify-between gap-3 border-t border-border pt-2 text-base font-bold text-foreground">
+                                <span>À compléter à la livraison</span>
                                 <span>{formatPrice(due.later)}</span>
                               </li>
                             )}

@@ -1,6 +1,8 @@
+import { useCart } from "@/features/cart/cart-context";
+import { clearAwaiting } from "./awaiting-payment";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Clock } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { Button } from "@ui/components/ui/button";
 import { formatDay, formatPrice } from "@core/lib/format";
@@ -37,6 +39,7 @@ export function ConfirmationPage() {
   const [order, setOrder] = useState<StoredOrder | null>(null);
   const [payStatus, setPayStatus] = useState<string | null>(null);
   const check = useServerFn(checkPayment);
+  const { clear } = useCart();
 
   useEffect(() => {
     try {
@@ -46,17 +49,28 @@ export function ConfirmationPage() {
       /* ignore */
     }
     const token = new URLSearchParams(window.location.search).get("token");
-    if (token) {
-      setPayStatus("checking");
-      check({ data: { token } })
-        .then((r) => {
-          setPayStatus(r.status);
-          if (r.status === "completed")
-            window.sessionStorage.removeItem("traiteur.pending_payment");
-        })
-        .catch(() => setPayStatus("unknown"));
-    }
-  }, [check]);
+    if (!token) return;
+    let stop = false;
+    setPayStatus("checking");
+    // La confirmation peut arriver un peu après le retour du client : on revérifie pendant une minute.
+    const verify = async (left: number) => {
+      const status = await check({ data: { token } })
+        .then((r) => r.status as string)
+        .catch(() => "unknown");
+      if (stop) return;
+      setPayStatus(status);
+      if (status === "completed") {
+        clearAwaiting();
+        clear();
+      } else if (left > 0 && (status === "pending" || status === "unknown"))
+        setTimeout(() => !stop && void verify(left - 1), 5000);
+    };
+    void verify(8);
+    return () => {
+      stop = true;
+    };
+  }, [check, clear]);
+  const unpaid = payStatus !== null && payStatus !== "completed" && payStatus !== "checking";
 
   return (
     <div className="min-h-screen bg-background">
@@ -72,9 +86,19 @@ export function ConfirmationPage() {
         ) : (
           <div className="surface-card p-6 sm:p-10">
             <div className="flex items-center gap-3 text-success">
-              <CheckCircle2 className="size-8" />
+              {unpaid || payStatus === "checking" ? (
+                <Clock className="size-8 text-amber-600" />
+              ) : (
+                <CheckCircle2 className="size-8" />
+              )}
               <h1 className="font-display text-2xl font-bold text-foreground">
-                Précommande enregistrée
+                {payStatus === "checking"
+                  ? "Vérification du paiement…"
+                  : unpaid
+                    ? "Paiement non reçu pour l'instant"
+                    : order.order_type === "precommande"
+                      ? "Précommande enregistrée"
+                      : "Commande enregistrée"}
               </h1>
             </div>
             <p className="mt-4 text-sm text-muted-foreground">Votre référence de commande :</p>
@@ -86,9 +110,15 @@ export function ConfirmationPage() {
                   : payStatus === "completed"
                     ? "Paiement confirmé. Merci !"
                     : payStatus === "pending"
-                      ? "Paiement en attente de confirmation. Nous vous tiendrons informé."
+                      ? "Votre commande n'est pas encore confirmée. Si vous avez payé, patientez un instant ; sinon, reprenez le paiement."
                       : `Le paiement n'a pas abouti. Contactez-nous sur WhatsApp au ${CLIENT.whatsappDisplay}.`}
               </p>
+            )}
+
+            {unpaid && (
+              <Button asChild className="mt-4">
+                <Link to="/commande">Reprendre le paiement</Link>
+              </Button>
             )}
 
             {order.subscription && (
@@ -158,11 +188,13 @@ export function ConfirmationPage() {
             {order.order_type === "precommande" && (order.deposit_required ?? 0) > 0 && (
               <dl className="mt-2 space-y-1 text-sm">
                 <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Payé maintenant</dt>
+                  <dt className="text-muted-foreground">
+                    {payStatus === "completed" ? "Acompte payé" : "Acompte à payer"}
+                  </dt>
                   <dd className="font-medium">{formatPrice(order.deposit_required ?? 0)}</dd>
                 </div>
                 <div className="flex justify-between font-semibold">
-                  <dt>Reste à payer à la livraison</dt>
+                  <dt>À compléter à la livraison</dt>
                   <dd>{formatPrice(order.total - (order.deposit_required ?? 0))}</dd>
                 </div>
               </dl>

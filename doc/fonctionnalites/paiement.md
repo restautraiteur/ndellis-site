@@ -47,6 +47,10 @@ pour les clients installés avant). Les pages du site sont les mêmes ; le texte
 référence est maintenant en caractères simples (« Acompte CMD-… ») et, en cas de 400, la demande est refaite
 sans la référence affichée ni le client. Le motif de Bictorys est ajouté au message d'erreur.
 
+**Retour en arrière (1er décembre 2026)** : le panier n'est vidé qu'une fois le paiement reçu. Au retour sur
+`/commande`, un bandeau propose de reprendre le paiement de la même commande (3 h, `awaiting-payment.ts`) ; les
+coordonnées sont remises. Page de paiement impossible à ouvrir : commande en « Paiement échoué ».
+
 **Configuration par client (Vercel, projet du site)**
 ```
 PAYMENT_PROVIDER=bictorys

@@ -10,11 +10,13 @@ export const startPayment = createServerFn({ method: "POST" })
     const { data: order, error } = await supabaseAdmin
       .from("orders")
       .select(
-        "id, reference, total, order_type, deposit_required, payment_status, first_name, last_name, phone",
+        "id, reference, status, total, order_type, deposit_required, payment_status, first_name, last_name, phone",
       )
       .eq("id", data.orderId)
       .maybeSingle();
     if (error || !order) throw new Error("Commande introuvable.");
+    if (order.status === "annulee")
+      throw new Error("Cette commande a été annulée. Refaites-la depuis le menu.");
     if (order.payment_status === "paye" || order.payment_status === "acompte_paye")
       throw new Error("Cette commande est déjà payée.");
     const amount = order.order_type === "precommande" ? order.deposit_required : order.total;
@@ -27,14 +29,29 @@ export const startPayment = createServerFn({ method: "POST" })
       const { createCharge, referenceOf } = await import("./bictorys.server");
       const target = { kind: "order", id: order.id } as const;
       // Au retour, la page de confirmation reçoit la référence dans `token` (comme avec PayDunya).
-      return createCharge({
-        amount,
-        description,
-        target,
-        successUrl: `${origin}/confirmation?token=${referenceOf(target)}`,
-        errorUrl: `${origin}/commande?paiement=annule`,
-        customer: { name: `${order.first_name} ${order.last_name}`, phone: order.phone },
-      });
+      // Page de paiement impossible à ouvrir : la commande est « Paiement échoué », jamais prise pour payée.
+      // Au nouvel essai réussi, elle redevient « Paiement en attente ».
+      const mark = (from: string, to: string) =>
+        supabaseAdmin
+          .from("orders")
+          .update({ payment_status: to })
+          .eq("id", order.id)
+          .eq("payment_status", from);
+      try {
+        const charge = await createCharge({
+          amount,
+          description,
+          target,
+          successUrl: `${origin}/confirmation?token=${referenceOf(target)}`,
+          errorUrl: `${origin}/commande?paiement=annule`,
+          customer: { name: `${order.first_name} ${order.last_name}`, phone: order.phone },
+        });
+        await mark("echec_paiement", "en_attente_paiement");
+        return charge;
+      } catch (e) {
+        await mark("en_attente_paiement", "echec_paiement");
+        throw e;
+      }
     }
     const invoice = await createInvoice({ amount, orderId: order.id, origin, description });
     const { error: saveError } = await supabaseAdmin
